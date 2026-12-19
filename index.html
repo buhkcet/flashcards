@@ -93,7 +93,7 @@ main.home{display:block;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .tag{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-bottom:14px}
 .badge{flex:none;font-weight:600;font-size:12px;border-radius:10px;padding:2px 9px}
 .badge.s-g{background:var(--goodbg);color:var(--good)}
-.badge.s-h{background:var(--goodbg);color:var(--help)}
+.badge.s-h{background:var(--goodbg);color:var(--help);box-shadow:inset 0 0 0 1px var(--helpfill)}
 .badge.s-m{background:var(--badbg);color:var(--bad)}
 .q{font-size:21px;line-height:1.45;font-weight:600;margin:0}
 .q-small{font-size:15px;color:var(--mut);margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -126,6 +126,12 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .blank{background:var(--acsoft);border-radius:4px;padding:1px 2px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .blank.hid{border-radius:4px 4px 0 0;box-shadow:0 2px 0 var(--ac)}
 .blank.hid>.blank-in{visibility:hidden}
+/* A hidden blank that wraps onto the next line reads as one piece: no closed ends at the line break (slice, not clone).
+   Hover (and keyboard focus) tints the whole blank, every line of it, so you can see what one click opens. */
+.gaps .blank.hid{-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.gaps .blank:hover,.gaps .blank:focus-visible,.gaps .mb:hover,.gaps .mb:focus-visible{background:color-mix(in srgb,var(--ac) 28%,transparent)}
+.gaps .blank.hid:hover,.gaps .blank.hid:focus-visible,.gaps .mb:not(.open):hover,.gaps .mb:not(.open):focus-visible{box-shadow:0 3px 0 var(--ac)}
+@media(hover:none){.gaps .blank:hover,.gaps .mb:hover{background:var(--acsoft)}}
 div.blank{display:block;margin:.5em 0 .8em;padding:2px 6px}
 mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .marked .mb,.gaps .mb{background:var(--acsoft);border-radius:4px}
@@ -164,7 +170,9 @@ mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 2px;-w
 .btn.miss{background:var(--badbg);color:var(--bad);border-color:transparent}
 .btn.got{background:var(--goodbg);color:var(--good);border-color:transparent}
 .btn.miss[aria-pressed="true"],.btn.got[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
-.btn.got.sug{background:var(--good);color:var(--surface)}.btn.miss.sug{background:var(--bad);color:var(--surface)}
+.btn.got.sug{background:var(--good);color:var(--surface)}
+.btn.got.help{color:var(--help)}#mgot-t small{font-size:inherit;font-weight:inherit}
+@media(max-width:520px){#mgot-t{display:inline-flex;flex-direction:column;line-height:1.15}#mgot-t small{font-size:12px}}.btn.got.help:not([aria-pressed="true"]){box-shadow:inset 0 0 0 1.5px var(--helpfill)}.btn.got.help.sug{background:var(--helpfill);color:var(--ink)}.btn.miss.sug{background:var(--bad);color:var(--surface)}
 @media(hover:hover){.btn:not(:disabled):hover,.toggle:hover,.fbtn:hover{filter:brightness(.96)}}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.7}
 
@@ -218,7 +226,10 @@ body:has(dialog[open]){overflow:hidden}
 .btn.clear.armed{background:var(--danger);color:var(--surface);border-color:transparent}
 .fine{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:center}
 .seg.modes{grid-template-columns:repeat(3,1fr)}.seg.modes .seg-b{grid-column:auto;min-height:44px;font-weight:600}
-.mode-cap{margin:8px 0 10px}#types:empty{display:none}
+.mode-cap{margin:8px 0 10px}
+.link.info{font-size:13px;color:var(--mut);font-weight:500}
+.howto{font-size:13px;line-height:1.45;color:var(--mut);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin-bottom:10px}
+.howto p{margin:10px 0}.howto b{color:var(--ink)}#types:empty{display:none}
 
 @media(hover:none){.keys,kbd{display:none}}
 @media(max-width:360px){.mid .btn{font-size:16px;padding:0 6px}}
@@ -265,7 +276,7 @@ Shuffle</button>
 <button class="btn primary" id="flip" type="button">Show answer <kbd>Space</kbd></button>
 <div id="markrow" hidden>
 <button class="btn miss" id="mmiss" type="button" aria-pressed="false">✗ Missed it <kbd>1</kbd></button>
-<button class="btn got" id="mgot" type="button" aria-pressed="false">✓ Got it <kbd>2</kbd></button>
+<button class="btn got" id="mgot" type="button" aria-pressed="false">✓ <span id="mgot-t">Got it</span> <kbd>2</kbd></button>
 </div>
 </div>
 <button class="btn nav" id="next" type="button" aria-label="Next card"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -279,7 +290,14 @@ Shuffle</button>
 <div id="filters"></div>
 </section>
 <section class="sec">
-<div class="sec-h"><h3>How to study</h3></div>
+<div class="sec-h"><h3>How to study</h3><button class="link info" id="howb" type="button" aria-expanded="false" aria-controls="howto">ⓘ How it works</button></div>
+<div class="howto" id="howto" hidden>
+<p>Guided cards are fill in the blank or multiple choice. Missed cards always come back about 5 cards later.</p>
+<p><b>Step up.</b> New and missed cards come as guided cards. Get one right and it's “With help”, and it comes back as a plain flashcard. Get that right and it's “Got it”. Miss at either step and it's “Missed”, and it comes back guided. Cards at “With help” or “Got it” start as plain flashcards. Cards with no guided version are always plain flashcards.</p>
+<p><b>Practice.</b> Guided cards only, of the kinds you tick. Right is “With help”, never “Got it”, since you had help. Missed cards come back guided.</p>
+<p><b>Flashcards.</b> Plain flashcards only. Right is “Got it”.</p>
+<p>A card at “Got it” stays there if you later get it right with help.</p>
+</div>
 <div class="seg modes" id="modes" role="group" aria-label="How to study"></div>
 <p class="fine mode-cap" id="mode-cap"></p>
 <div class="chgrp" id="types"></div>
@@ -467,8 +485,8 @@ return shuffle([{t:p.length?p.join(", "):d.a,ok:true},...d.wrong.map(t=>({t,ok:f
 /* How to study. Step up (default): a card starts with help (blank or multiple choice) and then comes back as a plain
    flashcard; only that earns "Got it". Practice: blanks and/or multiple choice only, so cards reach "with help" at most.
    Flashcards: plain recall only. types is derived from the mode; helpers are the Practice sub-toggles. */
-const MODES={step:["Step up","Blank or multiple choice first, then the same card as a plain flashcard. Only getting it right there counts as “Got it”."],
-practice:["Practice","Blanks and multiple choice only. Good for learning, but cards reach “With help” at most."],
+const MODES={step:["Step up","Guided first, then the same card as a plain flashcard. Only getting it right there counts as “Got it”."],
+practice:["Practice","Guided cards only. Good for learning, but cards reach “With help” at most."],
 flash:["Flashcards","Plain recall only. A right answer counts as “Got it”."]},MKEY_="fc_mode",HKEY="fc_helpers";
 let mode=load(MKEY_),helpers=new Set(["b","c"]),types;
 try{const h=JSON.parse(load(HKEY)).filter(x=>x==="b"||x==="c");if(h.length)helpers=new Set(h)}catch(e){}
@@ -564,15 +582,17 @@ $("clr-note").textContent=chs.length?"Only clears marks in the selected "+word+"
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 /* The list is only rebuilt when a filter changes, never when a card is marked. */
 function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
-/* One type per card per round, at random from the ones that are on and that the card has. Repeats are always flashcards.
-   With flashcards on: new and missed cards start with help (blank or multiple choice) when they have it, and cards
-   already got (with help or not) are plain flashcards, so "Got it" always means recalled without help. */
-kinds=new Map(ord.map(k=>{const s=mk[cid(D[k])];let on=list?[]:[...types].filter(t=>has(D[k],t));
+kinds=new Map(ord.map(k=>[k,kindFor(k)]))}
+/* How card k is asked next, at random from the types that are on and that the card has. With flashcards on (Step up):
+   new and missed cards are guided (fill in the blank or multiple choice) when they have a guided version, and cards
+   already got (with help or not) are plain flashcards, so "Got it" always means recalled without help.
+   A repeat in the same round gets a fresh kind when it's queued (see mark). */
+function kindFor(k){const s=mk[cid(D[k])];let on=[...types].filter(t=>has(D[k],t));
 if(types.has("f")&&on.length>1)on=s==="h"||s==="g"?["f"]:on.filter(t=>t!=="f");
 const t=on.length?on[Math.floor(Math.random()*on.length)]:"f";
-return [k,{t,opts:t==="c"?optionsOf(D[k]):null}]}))}
+return {t,opts:t==="c"?optionsOf(D[k]):null}}
 const FLASH={t:"f"};
-const kindNow=()=>!ord.length||ord.indexOf(ord[i])<i?FLASH:kinds.get(ord[i])||FLASH;
+const kindNow=()=>ord.length&&kinds.get(ord[i])||FLASH;
 function restart(list){build(list);drawFilters();render();window.scrollTo({top:0})}
 function apply(){saveSel();build();drawFilters();render()}
 
@@ -724,6 +744,9 @@ $("kopt").hidden=!has||ans||kindNow().t!=="c";
 $("flip").hidden=ans;$("markrow").hidden=!ans;
 const sug=ans&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
 $("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
+/* On a guided card, Got it saves "With help" (see mark), so the button says so, in the With help green. */
+const help=has&&kindNow().t!=="f"&&mk[cid(D[ord[i]])]!=="g";
+$("mgot").classList.toggle("help",help);$("mgot-t").replaceChildren("Got it");if(help)$("mgot-t").append(el("small",""," with help"));
 if(rv)rv.hidden=!solved}
 /* A blank was opened or closed: show the explanation once all are open, hide it again when one closes. */
 function blanksChanged(){const cl=c.querySelector(".cloze.gaps");if(!cl||f)return;
@@ -740,14 +763,15 @@ if(focused)$(kd.opts[k].ok?"mgot":"mmiss").focus({preventScroll:true})}
 function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;picked=null;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
 /* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
    Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round.
-   "Got it" on fill in the blank or multiple choice saves 'h' (with help), unless the card was already 'g'. With
-   flashcards on, an 'h' card also comes back a few cards later as a plain flashcard, to earn 'g'. */
+   "Got it" on a guided card saves 'h' (with help), unless the card was already 'g'. In Step up, an 'h' card also
+   comes back a few cards later as a plain flashcard, to earn 'g'. A repeat is asked the way kindFor says: in Step up
+   and Practice a missed card comes back guided (the bottom of the ladder), in Flashcards as a flashcard. */
 function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]);
 if(v==="g"&&kindNow().t!=="f"&&mk[id]!=="g")v="h";
 mk[id]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v!=="m"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
 if(v==="m")again.add(k);
-if((v==="m"||(v==="h"&&types.has("f")))&&!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)
+if((v==="m"||(v==="h"&&types.has("f")))&&!ord.includes(k,i+1)){ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k);kinds.set(k,kindFor(k))}
 drawFilters();
 if(i<ord.length-1)go(1,anim);else{f=false;picked=null;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
 
@@ -793,6 +817,7 @@ $("mmiss").onclick=()=>mark("m");
 $("mgot").onclick=()=>mark("g");
 $("shuf").onclick=()=>{if(!cur)return;shuffled=!shuffled;store(SHUF,shuffled?"1":"0");$("shuf").setAttribute("aria-pressed",shuffled);build();drawFilters();render()};
 $("fbtn").onclick=openSheet;
+$("howb").onclick=()=>{const h=$("howto");h.hidden=!h.hidden;$("howb").setAttribute("aria-expanded",!h.hidden)};
 $("done").onclick=closeSheet;
 $("x").onclick=closeSheet;
 dlg.addEventListener("click",e=>{if(e.target===dlg)closeSheet()});
