@@ -8,14 +8,14 @@
 --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --bg:#f3f4f6;--surface:#fff;--ink:#1c1f24;--mut:#5f6670;--line:#e1e4e9;
 --ac:#2f5fd0;--on-ac:#fff;--acsoft:#e8eefc;
---good:#1c7a47;--goodbg:#e3f3ea;--bad:#86651a;--badbg:#f8f0d8;--badfill:#d9b44a;--danger:#c0392b;--tint-g:.26;--tint-m:.24;
+--good:#1c7a47;--goodbg:#e3f3ea;--help:#3f8f63;--helpfill:#93d3ad;--bad:#86651a;--badbg:#f8f0d8;--badfill:#d9b44a;--danger:#c0392b;--tint-g:.26;--tint-m:.24;
 --warnbg:#fdf3dc;--warnink:#6b4a0a;--warnline:#e6c26a;
 --chkbg:#eef0f3;--chkink:#454c56;--chkline:#c9ced6;
 --shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.06)}
 @media(prefers-color-scheme:dark){:root{
 --bg:#111317;--surface:#1b1e24;--ink:#e8eaee;--mut:#9aa1ab;--line:#2c3038;
 --ac:#7aa2ff;--on-ac:#0d1222;--acsoft:#1f2a44;
---good:#5fd08f;--goodbg:#173022;--bad:#cdb26a;--badbg:#2a261a;--badfill:#a8914a;--danger:#ff8a7a;--tint-g:.2;--tint-m:.18;
+--good:#5fd08f;--goodbg:#173022;--help:#8fc9a6;--helpfill:#2f7a50;--bad:#cdb26a;--badbg:#2a261a;--badfill:#a8914a;--danger:#ff8a7a;--tint-g:.2;--tint-m:.18;
 --warnbg:#33290f;--warnink:#f2d89b;--warnline:#7a6224;
 --chkbg:#23262d;--chkink:#c3c8d0;--chkline:#3b4049;
 --shadow:0 1px 2px rgba(0,0,0,.3)}}
@@ -93,6 +93,7 @@ main.home{display:block;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .tag{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-bottom:14px}
 .badge{flex:none;font-weight:600;font-size:12px;border-radius:10px;padding:2px 9px}
 .badge.s-g{background:var(--goodbg);color:var(--good)}
+.badge.s-h{background:var(--goodbg);color:var(--help)}
 .badge.s-m{background:var(--badbg);color:var(--bad)}
 .q{font-size:21px;line-height:1.45;font-weight:600;margin:0}
 .q-small{font-size:15px;color:var(--mut);margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -200,21 +201,24 @@ body:has(dialog[open]){overflow:hidden}
 .row.chl .row-t{font-weight:600}
 .row.lec{padding-left:32px;font-size:15px;color:var(--mut);border-top:1px solid var(--line)}
 .cnt{margin-left:auto;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
-@media(max-width:440px){.seg{grid-template-columns:repeat(2,1fr)}}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+@media(max-width:440px){.seg{grid-template-columns:repeat(2,1fr)}.seg-b:first-child{grid-column:1/-1}}
 .seg-b{min-height:52px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:14px;color:var(--mut)}
 .seg-b b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
 .seg-b[aria-pressed="true"]{background:var(--acsoft);color:var(--ac);box-shadow:inset 0 0 0 1.5px var(--ac)}
 .seg-b[aria-pressed="true"] b{color:var(--ac)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:440px){.stats{grid-template-columns:repeat(2,1fr)}}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;font-size:14px;color:var(--mut)}
 .stat b{font-size:22px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
-.stat.s-g b{color:var(--good)}.stat.s-m b{color:var(--bad)}
+.stat.s-g b{color:var(--good)}.stat.s-h b{color:var(--help)}.stat.s-m b{color:var(--bad)}
 .sbar{display:flex;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 14px}
-.sbar .s-g{background:var(--good)}.sbar .s-m{background:var(--badfill)}
+.sbar .s-g{background:var(--good)}.sbar .s-h{background:var(--helpfill)}.sbar .s-m{background:var(--badfill)}
 .btn.clear{width:100%;background:transparent;color:var(--danger)}
 .btn.clear.armed{background:var(--danger);color:var(--surface);border-color:transparent}
 .fine{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:center}
+.seg.modes{grid-template-columns:repeat(3,1fr)}.seg.modes .seg-b{grid-column:auto;min-height:44px;font-weight:600}
+.mode-cap{margin:8px 0 10px}#types:empty{display:none}
 
 @media(hover:none){.keys,kbd{display:none}}
 @media(max-width:360px){.mid .btn{font-size:16px;padding:0 6px}}
@@ -275,9 +279,10 @@ Shuffle</button>
 <div id="filters"></div>
 </section>
 <section class="sec">
-<div class="sec-h"><h3>Question types</h3></div>
+<div class="sec-h"><h3>How to study</h3></div>
+<div class="seg modes" id="modes" role="group" aria-label="How to study"></div>
+<p class="fine mode-cap" id="mode-cap"></p>
 <div class="chgrp" id="types"></div>
-<p class="fine">With more than one on, each card uses one at random. Missed cards come back as flashcards.</p>
 </section>
 <section class="sec">
 <div class="sec-h"><h3>Show</h3></div>
@@ -459,8 +464,20 @@ function optionsOf(d){
 if(!d.wrong&&isTF(d))return ["True","False"].map(t=>({t,ok:d.a.startsWith(t)}));
 const p=cut(d.a).parts;
 return shuffle([{t:p.length?p.join(", "):d.a,ok:true},...d.wrong.map(t=>({t,ok:false}))])}
-let types=new Set(["f","b","c"]); /* default: all types on */
-try{const t=JSON.parse(load(TKEY)).filter(x=>TYPES[x]);if(t.length)types=new Set(t)}catch(e){}
+/* How to study. Step up (default): a card starts with help (blank or multiple choice) and then comes back as a plain
+   flashcard; only that earns "Got it". Practice: blanks and/or multiple choice only, so cards reach "with help" at most.
+   Flashcards: plain recall only. types is derived from the mode; helpers are the Practice sub-toggles. */
+const MODES={step:["Step up","Blank or multiple choice first, then the same card as a plain flashcard. Only getting it right there counts as “Got it”."],
+practice:["Practice","Blanks and multiple choice only. Good for learning, but cards reach “With help” at most."],
+flash:["Flashcards","Plain recall only. A right answer counts as “Got it”."]},MKEY_="fc_mode",HKEY="fc_helpers";
+let mode=load(MKEY_),helpers=new Set(["b","c"]),types;
+try{const h=JSON.parse(load(HKEY)).filter(x=>x==="b"||x==="c");if(h.length)helpers=new Set(h)}catch(e){}
+/* Older versions saved three type toggles: map them to a mode once. */
+if(!MODES[mode]){mode="step";try{const t=JSON.parse(load(TKEY)).filter(x=>TYPES[x]),hs=t.filter(x=>x!=="f");
+if(t.length&&!hs.length)mode="flash";else if(hs.length&&!t.includes("f")){mode="practice";helpers=new Set(hs)}}catch(e){}}
+function setTypes(){types=new Set(mode==="step"?["f","b","c"]:mode==="flash"?["f"]:[...helpers])}
+function saveMode(){store(MKEY_,mode);store(HKEY,JSON.stringify([...helpers]));setTypes()}
+setTypes();
 const typeOk=d=>[...types].some(t=>has(d,t));
 
 /* ---------- Home ---------- */
@@ -478,10 +495,10 @@ const a=el("a","exam");a.href="#"+ex.key;
 const t=el("span","exam-t"),meta=el("span","exam-m","Loading…"),bar=el("span","sbar");
 t.append(el("span","exam-n",ex.name),meta,bar);a.append(t);a.insertAdjacentHTML("beforeend",chev);sec.append(a);
 loadExam(ex.key).then(data=>{
-const ids=new Set((data.D||[]).map(cid)),m=marksOf(ex);let g=0,ms=0;
-for(const k in m)if(ids.has(k)){if(m[k]==="g")g++;else if(m[k]==="m")ms++}
-const n=ids.size;meta.textContent=n+" cards"+(g+ms?" · "+g+" got it · "+ms+" missed":"");
-[["g",g],["m",ms]].forEach(([k,v])=>{const x=el("i","s-"+k);x.style.width=(n?v/n*100:0)+"%";bar.append(x)});
+const ids=new Set((data.D||[]).map(cid)),m=marksOf(ex);let g=0,h=0,ms=0;
+for(const k in m)if(ids.has(k)){if(m[k]==="g")g++;else if(m[k]==="h")h++;else if(m[k]==="m")ms++}
+const n=ids.size;meta.textContent=n+" cards"+(g+h+ms?" · "+g+" got it"+(h?" · "+h+" with help":"")+" · "+ms+" missed":"");
+[["g",g],["h",h],["m",ms]].forEach(([k,v])=>{const x=el("i","s-"+k);x.style.width=(n?v/n*100:0)+"%";bar.append(x)});
 }).catch(err=>{meta.textContent=err.message;bar.remove()});
 });
 box.append(sec)});
@@ -505,7 +522,8 @@ function whereOf(d,CH,LBL,unit,groups){
 if(!hasCh(d))return "Q"+d.n;
 const l=lecOf(d),lbl=LBL[d.ch+"-"+l];
 return unit+" "+d.ch+(CH[d.ch]?" "+CH[d.ch]:"")+(groups[d.ch].size>1||lbl?" · "+(lbl||"Lecture "+l):"")+" · Q"+d.n}
-/* Marks: 'g' = got it, 'm' = missed. Keyed by chapter-lecture-question (or just the question
+/* Marks: 'g' = got it (right on a plain flashcard, so recalled without help), 'h' = got it with help
+   (right on fill in the blank or multiple choice), 'm' = missed. Marks saved before 'h' existed are all 'g' or 'm'. Keyed by chapter-lecture-question (or just the question
    number for cards without a chapter) so they survive adding cards. */
 const cid=d=>d.key||(hasCh(d)?d.ch+"-"+lecOf(d)+"-"+d.n:String(d.n));
 const saveSel=()=>store(KEY,JSON.stringify([...sel]));
@@ -515,7 +533,7 @@ cur.parts.forEach(p=>{const m={},pre=p.key+"|";for(const k in mk)if(k.startsWith
 const inSel=d=>sel.has(gidOf(d));
 const stOk=d=>show==="all"||(show==="u"?!mk[cid(d)]:mk[cid(d)]===show);
 const cards=()=>D.map((d,k)=>k).filter(k=>inSel(D[k])&&stOk(D[k])&&typeOk(D[k]));
-const SHOWN={all:"All",m:"Missed",u:"Not marked",g:"Got it"};
+const SHOWN={all:"All",m:"Missed",u:"Not marked",h:"With help",g:"Got it"};
 
 const c=$("c"),dlg=$("sheet"),clr=$("clr");
 /* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
@@ -534,7 +552,7 @@ sel=new Set();
 try{const s=JSON.parse(load(KEY));if(Array.isArray(s))sel=new Set(s.filter(k=>all.includes(k)))}catch(e){}
 if(!sel.size)all.forEach(k=>sel.add(k));
 mk=marksOf(ex);
-show=load(SKEY);if(!["all","m","u","g"].includes(show))show="all";
+show=load(SKEY);if(!SHOWN[show])show="all";
 $("shuf").setAttribute("aria-pressed",shuffled);
 const word=UNIT==="Ch"?"chapters":UNIT.toLowerCase()+"s";
 $("unit-h").textContent=word[0].toUpperCase()+word.slice(1);
@@ -546,8 +564,12 @@ $("clr-note").textContent=chs.length?"Only clears marks in the selected "+word+"
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 /* The list is only rebuilt when a filter changes, never when a card is marked. */
 function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
-/* One type per card per round, at random from the ones that are on. Repeats of missed cards are always flashcards. */
-kinds=new Map(ord.map(k=>{const on=list?[]:[...types].filter(t=>has(D[k],t)),t=on.length?on[Math.floor(Math.random()*on.length)]:"f";
+/* One type per card per round, at random from the ones that are on and that the card has. Repeats are always flashcards.
+   With flashcards on: new and missed cards start with help (blank or multiple choice) when they have it, and cards
+   already got (with help or not) are plain flashcards, so "Got it" always means recalled without help. */
+kinds=new Map(ord.map(k=>{const s=mk[cid(D[k])];let on=list?[]:[...types].filter(t=>has(D[k],t));
+if(types.has("f")&&on.length>1)on=s==="h"||s==="g"?["f"]:on.filter(t=>t!=="f");
+const t=on.length?on[Math.floor(Math.random()*on.length)]:"f";
 return [k,{t,opts:t==="c"?optionsOf(D[k]):null}]}))}
 const FLASH={t:"f"};
 const kindNow=()=>!ord.length||ord.indexOf(ord[i])<i?FLASH:kinds.get(ord[i])||FLASH;
@@ -581,22 +603,27 @@ box.append(g)});
 if(chs.length&&all.includes(NOCH)){const g=el("div","chgrp"+(sel.has(NOCH)?" on":""));
 g.append(row("chl",NOCH,"Other",D.filter(d=>!hasCh(d)).length,sel.has(NOCH),false,()=>{sel.has(NOCH)?sel.delete(NOCH):sel.add(NOCH);apply()}));box.append(g)}
 
-const S=D.filter(inSel),g=S.filter(d=>mk[cid(d)]==="g").length,m=S.filter(d=>mk[cid(d)]==="m").length,u=S.length-g-m;
+const S=D.filter(inSel),nOf=v=>S.filter(d=>mk[cid(d)]===v).length,g=nOf("g"),h=nOf("h"),m=nOf("m"),u=S.length-g-h-m;
 const T=S.filter(typeOk),cnt=v=>T.filter(d=>(mk[cid(d)]||"u")===v).length;
 const sf=$("sfilt");sf.replaceChildren();
-[["all",T.length],["m",cnt("m")],["u",cnt("u")],["g",cnt("g")]].forEach(([k,n])=>{
+[["all",T.length],["m",cnt("m")],["u",cnt("u")],["h",cnt("h")],["g",cnt("g")]].forEach(([k,n])=>{
 const b=el("button","seg-b");b.type="button";b.dataset.k="show-"+k;b.setAttribute("aria-pressed",show===k);
 b.append(el("span","",SHOWN[k]),el("b","",n));b.onclick=()=>{show=k;store(SKEY,k);apply()};sf.append(b)});
 
+const mb=$("modes");mb.replaceChildren();
+Object.keys(MODES).forEach(k=>{const b=el("button","seg-b");b.type="button";b.dataset.k="mode-"+k;b.setAttribute("aria-pressed",mode===k);
+b.append(el("span","",MODES[k][0]));b.onclick=()=>{mode=k;saveMode();apply()};mb.append(b)});
+$("mode-cap").textContent=MODES[mode][1];
 const tb=$("types");tb.replaceChildren();
-Object.keys(TYPES).forEach(t=>{const n=S.filter(d=>has(d,t)).length,l=row("chl","type-"+t,TYPES[t],n,types.has(t),false,()=>{
-types.has(t)?types.delete(t):types.add(t);if(!types.size)types.add("f");store(TKEY,JSON.stringify([...types]));apply()});tb.append(l)});
+if(mode==="practice")["b","c"].forEach(t=>{const n=S.filter(d=>has(d,t)).length;tb.append(row("chl","type-"+t,TYPES[t],n,helpers.has(t),false,()=>{
+/* At least one stays on: unticking the last one ticks the other. */
+if(helpers.has(t)){helpers.delete(t);if(!helpers.size)helpers.add(t==="b"?"c":"b")}else helpers.add(t);saveMode();apply()}))});
 
 const st=$("stats");st.replaceChildren();
-[["g","Got it",g],["m","Missed",m],["u","Not marked",u]].forEach(([k,t,n])=>{const x=el("div","stat s-"+k);x.append(el("b","",n),el("span","",t));st.append(x)});
+[["g","Got it",g],["h","With help",h],["m","Missed",m],["u","Not marked",u]].forEach(([k,t,n])=>{const x=el("div","stat s-"+k);x.append(el("b","",n),el("span","",t));st.append(x)});
 const bar=$("sbar");bar.replaceChildren();
-[["g",g],["m",m]].forEach(([k,n])=>{const x=el("i","s-"+k);x.style.width=(S.length?n/S.length*100:0)+"%";bar.append(x)});
-if(!armed)clr.disabled=!(g+m);
+[["g",g],["h",h],["m",m]].forEach(([k,n])=>{const x=el("i","s-"+k);x.style.width=(S.length?n/S.length*100:0)+"%";bar.append(x)});
+if(!armed)clr.disabled=!(g+h+m);
 
 $("fsum").textContent=selSummary()+(show==="all"?"":" · "+SHOWN[show]);
 $("fcount").textContent=total;
@@ -610,7 +637,7 @@ function btn(txt,cls,fn){const b=el("button",cls,txt);b.type="button";b.onclick=
 
 function render(){
 const ae=document.activeElement,has=ord.length>0&&!finished;
-const left=new Set(ord.slice(i+1)),back=[...left].filter(k=>again.has(k)).length,retry=has&&ord.indexOf(ord[i])<i;
+const left=new Set(ord.slice(i+1)),back=[...left].filter(k=>ord.indexOf(k)<=i).length,retry=has&&ord.indexOf(ord[i])<i;
 $("n").textContent=has?(retry?"Repeat":"Card "+new Set(ord.slice(0,i+1)).size+" of "+total)+(back?" · "+back+" coming back":""):finished?"Round finished":"No cards";
 $("p").style.width=finished?"100%":has?((total-left.size)/total*100)+"%":"0";
 $("prev").disabled=finished?false:ord.length<2;$("next").disabled=finished||ord.length<2;
@@ -635,10 +662,11 @@ e.append(el("p","empty-t","Nothing selected"),el("p","","Choose at least one "+w
 b.append(btn("Choose "+word+"s","btn primary",openSheet));
 }else if(!D.some(d=>inSel(d)&&typeOk(d))){
 e.append(el("p","empty-t","No cards for these question types"),el("p","","None of the selected cards come as "+[...types].map(t=>TYPES[t].toLowerCase()).join(" or ")+"."));
-b.append(btn("Turn on flashcards","btn primary",()=>{types.add("f");store(TKEY,JSON.stringify([...types]));apply()}));
+b.append(btn("Switch to Step up","btn primary",()=>{mode="step";saveMode();apply()}));
 }else{
 const msg={m:["No missed cards","You haven't marked any card in the selection as missed."],
 u:["No unmarked cards","Every card in the selection is already marked."],
+h:["No “With help” cards","No card in the selection is waiting for a check without help."],
 g:["No “Got it” cards","You haven't marked any card in the selection as got it."]}[show];
 e.append(el("p","empty-t",msg[0]),el("p","",msg[1]+(chs.length?" Show all cards, or pick other "+word+"s.":" Show all cards to keep studying.")));
 b.append(btn("Show all cards","btn primary",()=>{show="all";store(SKEY,"all");apply()}));
@@ -647,10 +675,10 @@ if(chs.length)b.append(btn("Choose "+word+"s","btn",openSheet));
 e.append(b);c.append(e);
 }else{
 const d=D[ord[i]],s=mk[cid(d)];
-$("mmiss").setAttribute("aria-pressed",s==="m");$("mgot").setAttribute("aria-pressed",s==="g");
+$("mmiss").setAttribute("aria-pressed",s==="m");$("mgot").setAttribute("aria-pressed",s==="g"||s==="h");
 const tag=el("div","tag");
 tag.append(el("span","",d.where||whereOf(d,CH,LBL,UNIT,groups)));
-if(s)tag.append(el("span","badge s-"+s,s==="g"?"✓ Got it":"✗ Missed"));
+if(s)tag.append(el("span","badge s-"+s,{g:"✓ Got it",h:"✓ Got it with help",m:"✗ Missed"}[s]));
 c.append(tag);
 const kd=kindNow(),cloze=cut(d.a).parts.length>0;
 if(!f){
@@ -711,10 +739,15 @@ if(focused)$(kd.opts[k].ok?"mgot":"mmiss").focus({preventScroll:true})}
 /* anim: how the new card enters (defaults: next slides in from the right, previous from the left). */
 function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;picked=null;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
 /* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
-   Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round. */
-function mark(v,anim){if(!cur||!answered())return;const k=ord[i];mk[cid(D[k])]=v;saveMk();
-const rest=ord.filter((x,j)=>j<=i||x!==k);if(v==="g"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
-if(v==="m"){again.add(k);if(!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)}
+   Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round.
+   "Got it" on fill in the blank or multiple choice saves 'h' (with help), unless the card was already 'g'. With
+   flashcards on, an 'h' card also comes back a few cards later as a plain flashcard, to earn 'g'. */
+function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]);
+if(v==="g"&&kindNow().t!=="f"&&mk[id]!=="g")v="h";
+mk[id]=v;saveMk();
+const rest=ord.filter((x,j)=>j<=i||x!==k);if(v!=="m"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
+if(v==="m")again.add(k);
+if((v==="m"||(v==="h"&&types.has("f")))&&!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)
 drawFilters();
 if(i<ord.length-1)go(1,anim);else{f=false;picked=null;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
 
