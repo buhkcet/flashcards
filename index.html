@@ -295,7 +295,7 @@ Shuffle</button>
 <section class="sec">
 <div class="sec-h"><h3>How to study</h3><button class="link info" id="howb" type="button" aria-expanded="false" aria-controls="howto">ⓘ How it works</button></div>
 <div class="howto" id="howto" hidden>
-<p>Guided cards are fill in the blank or multiple choice. Missed cards always come back about 5 cards later.</p>
+<p>Guided cards are fill in the blank or multiple choice. A new round starts with your weakest cards: Missed first, then “With help”, then new cards, then “Got it” (shuffled within each group when shuffle is on). Missed cards always come back about 5 cards later.</p>
 <p><b>Step up.</b> New and missed cards come as guided cards. Get one right and it's “With help”, and it comes back as a plain flashcard. Get that right and it's “Got it”. Miss at either step and it's “Missed”, and it comes back guided. Cards at “With help” or “Got it” start as plain flashcards. Cards with no guided version are always plain flashcards.</p>
 <p><b>Practice.</b> Guided cards only, of the kinds you tick. Right is “With help”, never “Got it”, since you had help. Missed cards come back guided.</p>
 <p><b>Flashcards.</b> Plain flashcards only. Right is “Got it”.</p>
@@ -584,7 +584,11 @@ $("clr-note").textContent=chs.length?"Only clears marks in the selected "+word+"
 
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 /* The list is only rebuilt when a filter changes, never when a card is marked. */
-function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
+/* A new round puts the weakest cards first: Missed, then With help, then not marked, then Got it.
+   Shuffle mixes the cards within each group; with shuffle off each group keeps the deck's order. */
+const RANK={m:0,h:1,g:3};
+function build(list){ord=list||cards();if(shuffled)shuffle(ord);
+if(!list){const r=k=>RANK[mk[cid(D[k])]]??2;ord=ord.map((k,j)=>[r(k),j,k]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
 kinds=new Map(ord.map(k=>[k,kindFor(k)]))}
 /* How card k is asked next, at random from the types that are on and that the card has. With flashcards on (Step up):
    new and missed cards are guided (fill in the blank or multiple choice) when they have a guided version, and cards
