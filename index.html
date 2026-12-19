@@ -60,6 +60,18 @@ main.home{display:block;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:15px;min-height:44px;font-variant-numeric:tabular-nums}
 .toggle{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);background:transparent;border-radius:18px;cursor:pointer;font-size:14px;color:var(--mut)}
 .toggle[aria-pressed="true"]{background:var(--acsoft);border-color:var(--ac);color:var(--ac)}
+/* "In a row" chip: shows after STREAK_MIN right answers in a row, ticks up, fades out on a miss. */
+.meta-l{display:flex;align-items:center;flex-wrap:wrap;gap:4px 4px;min-width:0}
+/* The dot stays still: only the flame and count bump and fade; the dot goes as soon as the fade starts. */
+.streak{display:inline-flex;align-items:center;gap:4px;font-size:15px;line-height:1;color:var(--mut);white-space:nowrap}
+.sk{display:inline-flex;align-items:center;gap:4px;transition:opacity .35s}
+.streak::before{content:"·";margin-right:1px}
+.streak.out .sk{opacity:0}.streak.out::before{visibility:hidden}
+.streak.bump .sk{animation:bump .3s ease-out}
+.streak.pop .sk{animation:pop .5s ease-out}
+@keyframes bump{40%{transform:scale(1.12)}}
+@keyframes pop{30%{transform:scale(1.3)}60%{transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){.streak.bump .sk,.streak.pop .sk{animation:none}.sk{transition:none}}
 .prog{height:4px;background:var(--line);border-radius:2px;margin:2px 0 12px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--ac);width:0;transition:width .2s}
 
@@ -264,7 +276,7 @@ window.FC={list:[],reg:{},courses(l){FC.list=l},register(key,data){FC.reg[key]=d
 
 <main>
 <div class="meta">
-<span id="n" aria-live="polite"></span>
+<span class="meta-l"><span id="n" aria-live="polite"></span><span class="streak" id="streak" hidden><span class="sk"><span aria-hidden="true">🔥</span><span id="streak-t"></span></span></span></span>
 <button class="toggle" id="shuf" type="button" aria-pressed="false">
 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>
 Shuffle</button>
@@ -317,6 +329,13 @@ Shuffle</button>
 <button class="btn clear" id="clr" type="button">Clear marks</button>
 <p class="fine" id="clr-note">Only clears marks in the selected chapters.</p>
 </section>
+<section class="sec">
+<div class="sec-h"><h3>Extras</h3></div>
+<div class="chgrp" id="extras">
+<label class="row"><input type="checkbox" id="opt-streak"><span class="row-t">Show “in a row” streak</span></label>
+<label class="row"><input type="checkbox" id="opt-conf"><span class="row-t">Confetti on Got it</span></label>
+</div>
+</section>
 </div>
 <div class="sheet-f"><button class="btn primary" id="done" type="button" autofocus>Done</button></div>
 </div></dialog>
@@ -329,7 +348,7 @@ function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function unstore(k){try{localStorage.removeItem(k)}catch(e){}}
 function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-const LAST="fc_last",SHUF="fc_shuffle"; /* shuffle is on unless turned off ("0") */
+const LAST="fc_last",SHUF="fc_shuffle",STRK="fc_streak",CONF="fc_confetti"; /* shuffle, the streak chip and confetti are on unless turned off ("0") */
 
 /* ---------- Exam registry and loading ---------- */
 const EX={};
@@ -560,8 +579,9 @@ const SHOWN={all:"All",m:"Missed",u:"Not marked",h:"With help",g:"Got it"};
 const c=$("c"),dlg=$("sheet"),clr=$("clr");
 /* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
    appear more than once. total = different cards in the session; again = cards missed at least once in it. */
-const REPEAT_GAP=5;
-let RKEY="",shuffled=load(SHUF)!=="0",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,solved=false,rv=null,armed=null,openTok=0,enter=null;
+const REPEAT_GAP=5,STREAK_MIN=3;
+let RKEY="",shuffled=load(SHUF)!=="0",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,solved=false,rv=null,armed=null,openTok=0,enter=null,
+  run=0,showStreak=load(STRK)!=="0",showConf=load(CONF)!=="0"; /* run = right answers in a row this round */
 
 function useExam(ex,data){
 cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";joined=!!data.joined;
@@ -589,7 +609,7 @@ function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random
    Shuffle mixes the cards within each group; with shuffle off each group keeps the deck's order. */
 const RANK={m:0,h:1,g:3};
 function build(list){ord=list||cards();if(shuffled)shuffle(ord);
-if(!list){const r=k=>RANK[mk[cid(D[k])]]??2;ord=ord.map((k,j)=>[r(k),j,k]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
+if(!list){const r=k=>RANK[mk[cid(D[k])]]??2;ord=ord.map((k,j)=>[r(k),j,k]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;run=0;
 kinds=new Map(ord.map(k=>[k,kindFor(k)]))}
 /* How card k is asked next, at random from the types that are on and that the card has. With flashcards on (Step up):
    new and missed cards are guided (fill in the blank or multiple choice) when they have a guided version, and cards
@@ -668,7 +688,7 @@ function btn(txt,cls,fn){const b=el("button",cls,txt);b.type="button";b.onclick=
    question types, mode or shuffle, or a button at the end of a round. Cards that no longer exist are dropped. */
 function saveRound(){if(!cur||!RKEY)return;
 const ks=[...new Set(ord)],kd={};ks.forEach(k=>{const v=kinds.get(k);if(v)kd[cid(D[k])]=v});
-store(RKEY,JSON.stringify({ord:ord.map(k=>cid(D[k])),i,again:[...again].map(k=>cid(D[k])),finished,kinds:kd}))}
+store(RKEY,JSON.stringify({ord:ord.map(k=>cid(D[k])),i,again:[...again].map(k=>cid(D[k])),finished,kinds:kd,run}))}
 function restoreRound(){let r;try{r=JSON.parse(load(RKEY))}catch(e){}
 if(!r||!Array.isArray(r.ord))return false;
 const at={};D.forEach((d,k)=>at[cid(d)]=k);
@@ -676,7 +696,7 @@ const pos=r.ord.map(id=>at[id]),keep=pos.map(k=>k!=null);
 const o=pos.filter((k,j)=>keep[j]);if(!o.length)return false;
 ord=o;i=Math.min(keep.slice(0,r.i|0).filter(Boolean).length,ord.length-1); /* the same card, or the next one left */
 total=new Set(ord).size;again=new Set((r.again||[]).map(id=>at[id]).filter(k=>k!=null));
-finished=!!r.finished;f=false;picked=null;
+finished=!!r.finished;f=false;picked=null;run=r.run|0;
 kinds=new Map([...new Set(ord)].map(k=>{const v=r.kinds&&r.kinds[cid(D[k])];
 return [k,v&&types.has(v.t)&&(v.t==="f"||(v.t==="b"&&has(D[k],"b"))||(v.t==="c"&&Array.isArray(v.opts)))?v:kindFor(k)]}));
 return true}
@@ -686,6 +706,7 @@ saveRound();
 const ae=document.activeElement,has=ord.length>0&&!finished;
 const left=new Set(ord.slice(i+1)),back=[...left].filter(k=>ord.indexOf(k)<=i).length,retry=has&&ord.indexOf(ord[i])<i;
 $("n").textContent=has?(retry?"Repeat":"Card "+new Set(ord.slice(0,i+1)).size+" of "+total)+(back?" · "+back+" coming back":""):finished?"Round finished":"No cards";
+drawStreak();
 $("p").style.width=finished?"100%":has?((total-left.size)/total*100)+"%":"0";
 $("prev").disabled=finished?false:ord.length<2;$("next").disabled=finished||ord.length<2;
 $("flip").disabled=!has;
@@ -817,7 +838,8 @@ if(ps.length)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);fx.run=fals
 requestAnimationFrame(step)}
 function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]);
 if(v==="g"&&kindNow().t!=="f"&&mk[id]!=="g")v="h";
-if(v==="g"||v==="h")confetti(v);
+if((v==="g"||v==="h")&&showConf)confetti(v);
+const was=run;run=v==="m"?0:run+1;streakFx(was);
 mk[id]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v!=="m"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
 if(v==="m")again.add(k);
@@ -825,6 +847,15 @@ if((v==="m"||(v==="h"&&types.has("f")))&&!ord.includes(k,i+1)){ord.splice(Math.m
 drawFilters();
 if(i<ord.length-1)go(1,anim);else{f=false;picked=null;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
 
+/* The "in a row" chip. Any right answer (Got it or With help) adds one; a miss ends the run without a message:
+   the chip just fades out. It bumps on each new answer, and pops a little more at every 10. */
+function drawStreak(){const k=$("streak"),on=showStreak&&ord.length>0&&!finished&&run>=STREAK_MIN;
+if(on){k.classList.remove("out");k.hidden=false;$("streak-t").textContent=run+" in a row";k.title=run+" right answers in a row"}
+else if(!k.classList.contains("out"))k.hidden=true}
+function streakFx(was){const k=$("streak");if(!showStreak)return;
+k.classList.remove("bump","pop");
+if(run>=STREAK_MIN){void k.offsetWidth;k.classList.add(run%10===0?"pop":"bump")}
+else if(was>=STREAK_MIN&&!k.hidden){k.classList.add("out");setTimeout(()=>{if(k.classList.contains("out")){k.hidden=true;k.classList.remove("out")}},350)}}
 function openSheet(){if(!cur)return;disarm();drawFilters();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");dlg.querySelector(".sheet-b").scrollTop=0}
 function closeSheet(){disarm();if(dlg.open){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}}
 function disarm(){if(armed)clearTimeout(armed);armed=null;clr.classList.remove("armed");clr.textContent="Clear marks"}
@@ -867,6 +898,9 @@ $("mmiss").onclick=()=>mark("m");
 $("mgot").onclick=()=>mark("g");
 $("shuf").onclick=()=>{if(!cur)return;shuffled=!shuffled;store(SHUF,shuffled?"1":"0");$("shuf").setAttribute("aria-pressed",shuffled);build();drawFilters();render()};
 $("fbtn").onclick=openSheet;
+$("opt-streak").checked=showStreak;$("opt-conf").checked=showConf;
+$("opt-streak").onchange=e=>{showStreak=e.target.checked;store(STRK,showStreak?"1":"0");drawStreak()};
+$("opt-conf").onchange=e=>{showConf=e.target.checked;store(CONF,showConf?"1":"0")};
 $("howb").onclick=()=>{const h=$("howto");h.hidden=!h.hidden;$("howb").setAttribute("aria-expanded",!h.hidden)};
 $("done").onclick=closeSheet;
 $("x").onclick=closeSheet;
