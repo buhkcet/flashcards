@@ -126,6 +126,12 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .blank{background:var(--acsoft);border-radius:4px;padding:1px 2px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .blank.hid{border-radius:4px 4px 0 0;box-shadow:0 2px 0 var(--ac)}
 .blank.hid>.blank-in{visibility:hidden}
+/* A hidden blank that wraps onto the next line reads as one piece: no closed ends at the line break (slice, not clone).
+   Hover (and keyboard focus) tints the whole blank, every line of it, so you can see what one click opens. */
+.gaps .blank.hid{-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.gaps .blank:hover,.gaps .blank:focus-visible,.gaps .mb:hover,.gaps .mb:focus-visible{background:color-mix(in srgb,var(--ac) 28%,transparent)}
+.gaps .blank.hid:hover,.gaps .blank.hid:focus-visible,.gaps .mb:not(.open):hover,.gaps .mb:not(.open):focus-visible{box-shadow:0 3px 0 var(--ac)}
+@media(hover:none){.gaps .blank:hover,.gaps .mb:hover{background:var(--acsoft)}}
 div.blank{display:block;margin:.5em 0 .8em;padding:2px 6px}
 mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .marked .mb,.gaps .mb{background:var(--acsoft);border-radius:4px}
