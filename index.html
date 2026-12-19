@@ -164,7 +164,9 @@ mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 2px;-w
 .btn.miss{background:var(--badbg);color:var(--bad);border-color:transparent}
 .btn.got{background:var(--goodbg);color:var(--good);border-color:transparent}
 .btn.miss[aria-pressed="true"],.btn.got[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
-.btn.got.sug{background:var(--good);color:var(--surface)}.btn.miss.sug{background:var(--bad);color:var(--surface)}
+.btn.got.sug{background:var(--good);color:var(--surface)}
+.btn.got.help{color:var(--help)}#mgot-t small{font-size:inherit;font-weight:inherit}
+@media(max-width:520px){#mgot-t{display:inline-flex;flex-direction:column;line-height:1.15}#mgot-t small{font-size:12px}}.btn.got.help:not([aria-pressed="true"]){box-shadow:inset 0 0 0 1.5px var(--helpfill)}.btn.got.help.sug{background:var(--helpfill);color:var(--ink)}.btn.miss.sug{background:var(--bad);color:var(--surface)}
 @media(hover:hover){.btn:not(:disabled):hover,.toggle:hover,.fbtn:hover{filter:brightness(.96)}}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.7}
 
@@ -268,7 +270,7 @@ Shuffle</button>
 <button class="btn primary" id="flip" type="button">Show answer <kbd>Space</kbd></button>
 <div id="markrow" hidden>
 <button class="btn miss" id="mmiss" type="button" aria-pressed="false">✗ Missed it <kbd>1</kbd></button>
-<button class="btn got" id="mgot" type="button" aria-pressed="false">✓ Got it <kbd>2</kbd></button>
+<button class="btn got" id="mgot" type="button" aria-pressed="false">✓ <span id="mgot-t">Got it</span> <kbd>2</kbd></button>
 </div>
 </div>
 <button class="btn nav" id="next" type="button" aria-label="Next card"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -736,6 +738,9 @@ $("kopt").hidden=!has||ans||kindNow().t!=="c";
 $("flip").hidden=ans;$("markrow").hidden=!ans;
 const sug=ans&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
 $("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
+/* On a guided card, Got it saves "With help" (see mark), so the button says so, in the With help green. */
+const help=has&&kindNow().t!=="f"&&mk[cid(D[ord[i]])]!=="g";
+$("mgot").classList.toggle("help",help);$("mgot-t").replaceChildren("Got it");if(help)$("mgot-t").append(el("small",""," with help"));
 if(rv)rv.hidden=!solved}
 /* A blank was opened or closed: show the explanation once all are open, hide it again when one closes. */
 function blanksChanged(){const cl=c.querySelector(".cloze.gaps");if(!cl||f)return;
