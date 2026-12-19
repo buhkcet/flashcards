@@ -114,6 +114,25 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .eq mtd{padding:.4em 0;text-align:right}
 .eq mtd:nth-child(even){text-align:left}
 .vec{font-weight:700}
+/* Blanks and multiple choice */
+.ask{margin-top:18px}
+.cloze{font-size:18px}
+.gap{display:inline-block;min-width:4.5em;height:1.5em;vertical-align:middle;margin:1px 2px;padding:0;border:0;border-bottom:2px solid var(--ac);border-radius:5px 5px 0 0;background:var(--acsoft);font:inherit}
+button.gap{cursor:pointer}
+.gap.wide{display:block;width:100%;height:3.2em;margin:.5em 0 .8em}
+mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.marked .mb,.gaps .mb{background:var(--acsoft);border-radius:4px}
+.gaps .mb:not(.open){color:transparent;cursor:pointer;box-shadow:0 2px 0 var(--ac)}
+.opts{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.opt>b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acsoft);color:var(--ac);font-size:14px;display:grid;place-items:center}
+.opt>.rich{flex:1;min-width:0}
+.opt math{font-size:1em}.opt .eq{margin:0}.opt .eq math{width:max-content;margin:0}
+@media(hover:hover){.opt:hover{border-color:var(--ac)}}
+.verdict{border-radius:10px;padding:10px 14px;margin:0 0 16px}
+.verdict .lbl{color:inherit}
+.verdict.ok{background:var(--goodbg);color:var(--good)}
+.verdict.no{background:var(--badbg);color:var(--bad)}
 .note{border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:16px;border-left:4px solid}
 .note .lbl{color:inherit}
 .note.mis{background:var(--warnbg);color:var(--warnink);border-color:var(--warnline)}
@@ -131,6 +150,7 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .btn.miss{background:var(--badbg);color:var(--bad);border-color:transparent}
 .btn.got{background:var(--goodbg);color:var(--good);border-color:transparent}
 .btn.miss[aria-pressed="true"],.btn.got[aria-pressed="true"]{box-shadow:inset 0 0 0 2px currentColor}
+.btn.got.sug{background:var(--good);color:var(--surface)}.btn.miss.sug{background:var(--bad);color:var(--surface)}
 @media(hover:hover){.btn:not(:disabled):hover,.toggle:hover,.fbtn:hover{filter:brightness(.96)}}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.7}
 
@@ -219,7 +239,7 @@ Shuffle</button>
 </div>
 <div class="prog"><i id="p"></i></div>
 <div class="card" id="c" aria-live="polite"></div>
-<p class="keys"><kbd>Space</kbd> flip · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> missed · <kbd>2</kbd> got it</p>
+<p class="keys"><kbd>Space</kbd> flip · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> missed · <kbd>2</kbd> got it<span id="kopt" hidden> · <kbd>A</kbd>–<kbd>D</kbd> choose</span></p>
 </main>
 
 <nav class="actions" aria-label="Card controls"><div class="actions-in">
@@ -240,6 +260,11 @@ Shuffle</button>
 <section class="sec" id="unit-sec">
 <div class="sec-h"><h3 id="unit-h">Chapters</h3><span><button class="link" id="fall" type="button">Select all</button><button class="link" id="fnone" type="button">Clear all</button></span></div>
 <div id="filters"></div>
+</section>
+<section class="sec">
+<div class="sec-h"><h3>Question types</h3></div>
+<div class="chgrp" id="types"></div>
+<p class="fine">With more than one on, each card uses one at random. Missed cards come back as flashcards.</p>
 </section>
 <section class="sec">
 <div class="sec-h"><h3>Show</h3></div>
@@ -271,23 +296,40 @@ const EX={};
 FC.list.forEach(co=>(co.exams||[]).forEach(ex=>{
 const key=co.id+"/"+ex.id;
 EX[key]=Object.assign({},ex,{key,course:co,store:ex.storageKey||("fc_"+co.id+"_"+ex.id)})}));
+/* Courses with more than one exam also get a combined deck, "course/all". It has no file or marks of its own:
+   its cards and marks are the exams' own (see joinExams and saveMk). Only its filter choices are saved separately. */
+FC.list.forEach(co=>{const key=co.id+"/all",parts=(co.exams||[]).map(e=>EX[co.id+"/"+e.id]);
+if(parts.length>1&&!EX[key])EX[key]={id:"all",name:"All Sets",key,course:co,store:"fc_"+co.id+"_all",parts}});
 const loading={};
 function loadExam(key){
 if(FC.reg[key])return Promise.resolve(FC.reg[key]);
 if(loading[key])return loading[key];
 const ex=EX[key];
+if(ex.parts)return Promise.all(ex.parts.map(x=>loadExam(x.key))).then(all=>joinExams(ex,all));
 return loading[key]=new Promise((res,rej)=>{
 const s=document.createElement("script");s.src=ex.file;
 s.onload=()=>FC.reg[key]?res(FC.reg[key]):rej(new Error(ex.file+' loaded, but it doesn\'t register "'+key+'".'));
 s.onerror=()=>rej(new Error("Couldn't load "+ex.file+"."));
 document.head.append(s)}).catch(e=>{delete loading[key];throw e});
 }
-const marksOf=ex=>{try{const m=JSON.parse(load(ex.store+"_marks"));return m&&typeof m==="object"&&!Array.isArray(m)?m:{}}catch(e){return {}}};
+/* One deck from several exams. The filter's groups become exam > chapter instead of chapter > lecture. */
+function joinExams(ex,all){
+const CH={},LBL={},D=[];
+all.forEach((data,k)=>{const p=ex.parts[k],u=data.unit||"Ch",gs=groupsOf(data.D||[]);CH[p.id]=p.name;
+(data.D||[]).forEach(d=>{const lec=hasCh(d)?d.ch:NOCH;
+LBL[p.id+"-"+lec]=hasCh(d)?u+" "+d.ch+(data.CH&&data.CH[d.ch]?" · "+data.CH[d.ch]:""):"Other";
+D.push(Object.assign({},d,{ch:p.id,lec,key:p.key+"|"+cid(d),where:p.name+" · "+whereOf(d,data.CH||{},data.LBL||{},u,gs)}))})});
+return {CH,D,LBL,unit:"Exam",joined:true}}
+const marksOf=ex=>{
+if(ex.parts){const m={};ex.parts.forEach(p=>{const x=marksOf(p);for(const k in x)m[p.key+"|"+k]=x[k]});return m}
+try{const m=JSON.parse(load(ex.store+"_marks"));return m&&typeof m==="object"&&!Array.isArray(m)?m:{}}catch(e){return {}}};
 const chev='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 
 /* ---------- Card text: lines, lists and equations ----------
    Cards are plain text plus: a new line = new paragraph, "- " or "1. " = list item, \( … \) = equation in a
    sentence, \[ … \] on its own line = centred equation (\\ starts a new row, & lines the rows up).
+   In answers, [[ … ]] marks a blank, and \blank{ … } marks one inside an equation. They only show up as gaps in
+   "Fill in the blank" and "Multiple choice"; everywhere else the text reads normally.
    Equations use a small part of LaTeX, turned into MathML, which browsers draw themselves. No library needed. */
 const MNS="http://www.w3.org/1998/Math/MathML";
 function mel(t,kids,at){const e=document.createElementNS(MNS,t);
@@ -323,6 +365,7 @@ if(M_FN.includes(c)){ws();return mel("mo",c,{lspace:".1em",rspace:/^[(^_]|^\\lef
 if(M_ACC[c]){let x=arg();if(c==="overline"||c==="bar")x=mel("mrow",[x,mel("mspace",null,{height:c==="bar"?".62em":".9em"})]); /* keeps the bar clear of the letter and primes */
 return mel("mover",[x,mel("mo",M_ACC[c],{stretchy:String(c==="overline")})],{accent:"true"})}
 if(c==="frac"||c==="tfrac"){const a=arg(),b=arg(),f=mel("mfrac",[a,b]);return c==="frac"?f:mel("mstyle",[f],{displaystyle:"false",scriptlevel:"0"})}
+if(c==="blank")return mel("mrow",[arg()],{class:"mb"});
 if(c==="sqrt")return mel("msqrt",[arg()]);
 if(c==="text"||c==="mathrm")return mel("mtext",raw().replace(/^ | $/g,"\u00a0"));
 if(c==="mathbf"||c==="boldsymbol"){const x=raw().trim();return mel("mi",x[0]==="\\"?M_ID[x.slice(1)]||fail("unknown "+x):x,{mathvariant:"normal",class:"vec"})}
@@ -349,10 +392,28 @@ function plain(to,s){
 let at=0;const re=/([\p{L}\p{N})])([_^])(\([^()]*\)|[−-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/gu;
 for(const m of s.matchAll(re)){to.append(s.slice(at,m.index)+m[1]);to.append(el(m[2]==="_"?"sub":"sup","",m[3].replace(/^\((.*)\)$/,"$1")));at=m.index+m[0].length}
 to.append(s.slice(at))}
-function inline(to,s){s.split(/\\\(([^]*?)\\\)/).forEach((x,k)=>k%2?to.append(equation(x,false)):x&&plain(to,x));return to}
-function rich(cls,txt){
-const box=el("div",cls);let li=null;
-String(txt).split(/(\\\[[^]*?\\\])/).forEach(part=>{
+function eqs(to,s){s.split(/\\\(([^]*?)\\\)/).forEach((x,k)=>k%2?to.append(equation(x,false)):x&&plain(to,x));return to}
+/* Swap each [[blank]] for a placeholder: \uE000 + its number + \uE001. */
+function cut(a){
+const parts=[];let text="",p=0;
+for(;;){let s=a.indexOf("[[",p);while(s>0&&a[s-1]==="\\")s=a.indexOf("[[",s+1); /* "\[[" starts an equation */
+let e=s<0?-1:a.indexOf("]]",s+2);if(e<0)return {text:text+a.slice(p),parts};
+while(a[e+2]==="]")e++;
+text+=a.slice(p,s)+"\uE000"+parts.length+"\uE001";parts.push(a.slice(s+2,e));p=e+2}}
+const isBlock=t=>t.trim().startsWith("\\[");
+/* mode: none = read normally, "mark" = highlight the blanked words, "gap" = gaps to tap, "still" = gaps that can't be tapped */
+function rich(cls,txt,mode){
+const box=el("div",cls+(mode==="mark"?" marked":mode?" gaps":""));let li=null;
+let {text,parts}=cut(String(txt));
+text=text.replace(/\uE000(\d+)\uE001/g,(m,k)=>!mode||(mode==="mark"&&isBlock(parts[k]))?parts[k]:mode==="still"&&isBlock(parts[k])?"":m); /* no empty box above equation options */
+const inline=(to,s)=>{s.split(/\uE000(\d+)\uE001/).forEach((x,k)=>k%2?to.append(blank(parts[x],+x,parts.length)):eqs(to,x));return to};
+function blank(t,k,n){
+if(mode==="mark")return eqs(el("mark"),t);
+const g=el(mode==="gap"?"button":"span","gap"+(isBlock(t)?" wide":""),"\u00a0");
+if(mode!=="gap"){g.setAttribute("role","img");g.setAttribute("aria-label","blank");return g}
+g.type="button";g.setAttribute("aria-label","Blank "+(k+1)+" of "+n+". Show it");
+g.onclick=()=>g.replaceWith(isBlock(t)?rich("rich",t):eqs(el("mark"),t));return g}
+text.split(/(\\\[[^]*?\\\])/).forEach(part=>{
 if(part.startsWith("\\[")){const e=el("div","eq");e.append(equation(part.slice(2,-2),true));(li||box).append(e);return}
 part.split("\n").forEach((line,k)=>{
 if(!line.trim())return;
@@ -361,7 +422,26 @@ if(m){const tag=m[1]?"ul":"ol";let l=box.lastElementChild;
 if(!l||l.localName!==tag){l=el(tag);if(m[2])l.start=+m[2];box.append(l)}
 li=el("li");inline(li,m[3]);l.append(li)}
 else{li=null;box.append(inline(el("p"),s))}})});
+if(mode==="gap")box.querySelectorAll(".mb").forEach(m=>{
+const open=e=>{if(m.classList.contains("open")||(e.key&&e.key!=="Enter"))return;e.stopPropagation();m.classList.add("open");["role","tabindex","aria-label"].forEach(x=>m.removeAttribute(x))};
+m.setAttribute("role","button");m.setAttribute("tabindex","0");m.setAttribute("aria-label","Blank. Show it");
+m.addEventListener("click",open);m.addEventListener("keydown",open)});
 return box}
+
+/* ---------- Question types ----------
+   Every card is a flashcard. f = flashcard, b = fill in the blank (the answer has blanks),
+   c = multiple choice (the card has "wrong" options, or it's a true/false question). */
+const TYPES={f:"Flashcards",b:"Fill in the blank",c:"Multiple choice"},TKEY="fc_types";
+const isTF=d=>/true or false/i.test(d.q)&&/^(True|False)\b/.test(d.a);
+const has=(d,t)=>t==="f"||(t==="b"?/\\blank\b/.test(d.a)||cut(d.a).parts.length>0:!!(d.wrong&&d.wrong.length)||isTF(d));
+/* The right option is the blanked words (joined with commas if there are several), or the whole answer if there are none. */
+function optionsOf(d){
+if(!d.wrong&&isTF(d))return ["True","False"].map(t=>({t,ok:d.a.startsWith(t)}));
+const p=cut(d.a).parts;
+return shuffle([{t:p.length?p.join(", "):d.a,ok:true},...d.wrong.map(t=>({t,ok:false}))])}
+let types=new Set(["f"]);
+try{const t=JSON.parse(load(TKEY)).filter(x=>TYPES[x]);if(t.length)types=new Set(t)}catch(e){}
+const typeOk=d=>[...types].some(t=>has(d,t));
 
 /* ---------- Home ---------- */
 function drawHome(){
@@ -371,8 +451,10 @@ FC.list.forEach(co=>{
 const sec=el("section","course"),h=el("h2","",co.code||co.id);
 if(co.name)h.append(el("span",""," · "+co.name));
 sec.append(h);
-(co.exams||[]).forEach(e=>{
-const ex=EX[co.id+"/"+e.id],a=el("a","exam");a.href="#"+ex.key;
+const rows=(co.exams||[]).map(e=>EX[co.id+"/"+e.id]),both=EX[co.id+"/all"];
+if(both&&both.parts)rows.unshift(both);
+rows.forEach(ex=>{
+const a=el("a","exam");a.href="#"+ex.key;
 const t=el("span","exam-t"),meta=el("span","exam-m","Loading…"),bar=el("span","sbar");
 t.append(el("span","exam-n",ex.name),meta,bar);a.append(t);a.insertAdjacentHTML("beforeend",chev);sec.append(a);
 loadExam(ex.key).then(data=>{
@@ -386,7 +468,7 @@ box.append(sec)});
 }
 
 /* ---------- Study state (reset for each exam) ---------- */
-let cur=null,CH={},D=[],LBL={},UNIT="Ch",KEY="",MKEY="",SKEY="";
+let cur=null,CH={},D=[],LBL={},UNIT="Ch",KEY="",MKEY="",SKEY="",joined=false;
 let groups={},chs=[],all=[],sel=new Set(),mk={},show="all";
 const gid=(ch,l)=>ch+"-"+l;
 /* Chapters are optional. Cards without ch go in one ungrouped set (NOCH); lec defaults to 1. */
@@ -395,28 +477,37 @@ const hasCh=d=>d.ch!=null&&d.ch!=="";
 const lecOf=d=>d.lec??1;
 const gidOf=d=>hasCh(d)?gid(d.ch,lecOf(d)):NOCH;
 const lecLabel=(ch,l)=>LBL[ch+"-"+l]||"Lecture "+l;
-const lecsOf=ch=>[...groups[ch]].sort((a,b)=>a-b);
+const lecsOf=ch=>[...groups[ch]].sort((a,b)=>a===NOCH?1:b===NOCH?-1:a-b);
+const chTitle=ch=>joined?CH[ch]:UNIT+" "+ch+(CH[ch]?" · "+CH[ch]:"");
+const groupsOf=D=>{const g={};D.forEach(d=>{if(hasCh(d))(g[d.ch]=g[d.ch]||new Set()).add(lecOf(d))});return g};
+/* Where a card comes from, e.g. "Ch 3 Topic · Lecture 2 · Q5". Skips "Lecture 1" when the chapter has only one lecture and no custom label. */
+function whereOf(d,CH,LBL,unit,groups){
+if(!hasCh(d))return "Q"+d.n;
+const l=lecOf(d),lbl=LBL[d.ch+"-"+l];
+return unit+" "+d.ch+(CH[d.ch]?" "+CH[d.ch]:"")+(groups[d.ch].size>1||lbl?" · "+(lbl||"Lecture "+l):"")+" · Q"+d.n}
 /* Marks: 'g' = got it, 'm' = missed. Keyed by chapter-lecture-question (or just the question
    number for cards without a chapter) so they survive adding cards. */
-const cid=d=>hasCh(d)?d.ch+"-"+lecOf(d)+"-"+d.n:String(d.n);
+const cid=d=>d.key||(hasCh(d)?d.ch+"-"+lecOf(d)+"-"+d.n:String(d.n));
 const saveSel=()=>store(KEY,JSON.stringify([...sel]));
-const saveMk=()=>store(MKEY,JSON.stringify(mk));
+function saveMk(){
+if(!cur.parts){store(MKEY,JSON.stringify(mk));return}
+cur.parts.forEach(p=>{const m={},pre=p.key+"|";for(const k in mk)if(k.startsWith(pre))m[k.slice(pre.length)]=mk[k];store(p.store+"_marks",JSON.stringify(m))})}
 const inSel=d=>sel.has(gidOf(d));
 const stOk=d=>show==="all"||(show==="u"?!mk[cid(d)]:mk[cid(d)]===show);
-const cards=()=>D.map((d,k)=>k).filter(k=>inSel(D[k])&&stOk(D[k]));
+const cards=()=>D.map((d,k)=>k).filter(k=>inSel(D[k])&&stOk(D[k])&&typeOk(D[k]));
 const SHOWN={all:"All",m:"Missed",u:"Not marked",g:"Got it"};
 
 const c=$("c"),dlg=$("sheet"),clr=$("clr");
 /* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
    appear more than once. total = different cards in the session; again = cards missed at least once in it. */
 const REPEAT_GAP=5;
-let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,armed=null,openTok=0,enter=null;
+let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,armed=null,openTok=0,enter=null;
 
 function useExam(ex,data){
-cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";
+cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";joined=!!data.joined;
 KEY=ex.store;MKEY=KEY+"_marks";SKEY=KEY+"_show";
-groups={};D.forEach(d=>{if(hasCh(d))(groups[d.ch]=groups[d.ch]||new Set()).add(lecOf(d))});
-chs=Object.keys(groups).sort((a,b)=>a-b);
+groups=groupsOf(D);
+chs=Object.keys(groups);if(!joined)chs.sort((a,b)=>a-b);
 all=[];chs.forEach(ch=>lecsOf(ch).forEach(l=>all.push(gid(ch,l))));
 if(D.some(d=>!hasCh(d)))all.push(NOCH);
 sel=new Set();
@@ -434,7 +525,12 @@ $("clr-note").textContent=chs.length?"Only clears marks in the selected "+word+"
 
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 /* The list is only rebuilt when a filter changes, never when a card is marked. */
-function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false}
+function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false;picked=null;
+/* One type per card per round, at random from the ones that are on. Repeats of missed cards are always flashcards. */
+kinds=new Map(ord.map(k=>{const on=list?[]:[...types].filter(t=>has(D[k],t)),t=on.length?on[Math.floor(Math.random()*on.length)]:"f";
+return [k,{t,opts:t==="c"?optionsOf(D[k]):null}]}))}
+const FLASH={t:"f"};
+const kindNow=()=>!ord.length||ord.indexOf(ord[i])<i?FLASH:kinds.get(ord[i])||FLASH;
 function restart(list){build(list);drawFilters();render();window.scrollTo({top:0})}
 function apply(){saveSel();build();drawFilters();render()}
 
@@ -443,7 +539,8 @@ if(!sel.size)return "Nothing selected";
 if(!chs.length||sel.size===all.length)return chs.length?"All "+(UNIT==="Ch"?"chapters":UNIT.toLowerCase()+"s"):"All cards";
 const parts=[];
 chs.forEach(ch=>{const ls=lecsOf(ch),on=ls.filter(l=>sel.has(gid(ch,l)));if(!on.length)return;
-parts.push(on.length===ls.length?UNIT+" "+ch:UNIT+" "+ch+" ("+on.map(l=>"L"+l).join(", ")+")")});
+const name=joined?CH[ch]:UNIT+" "+ch;
+parts.push(on.length===ls.length?name:name+" ("+on.map(l=>joined?lecLabel(ch,l).split(" · ")[0]:"L"+l).join(", ")+")")});
 if(sel.has(NOCH))parts.push("Other");
 return parts.join(", ");
 }
@@ -455,7 +552,7 @@ const row=(cls,k,txt,n,checked,mixed,fn)=>{const l=el("label","row "+cls),x=el("
 chs.forEach(ch=>{
 const lecs=lecsOf(ch),ks=lecs.map(l=>gid(ch,l)),on=ks.filter(k=>sel.has(k)).length;
 const g=el("div","chgrp"+(on?" on":""));
-g.append(row("chl","ch"+ch,UNIT+" "+ch+(CH[ch]?" · "+CH[ch]:""),D.filter(d=>d.ch==ch).length,on===ks.length,on>0&&on<ks.length,
+g.append(row("chl","ch"+ch,chTitle(ch),D.filter(d=>d.ch==ch).length,on===ks.length,on>0&&on<ks.length,
 ()=>{ks.forEach(k=>on===ks.length?sel.delete(k):sel.add(k));apply()}));
 if(lecs.length>1)lecs.forEach(l=>{const k=gid(ch,l);
 g.append(row("lec",k,lecLabel(ch,l),D.filter(d=>d.ch==ch&&lecOf(d)==l).length,sel.has(k),false,()=>{sel.has(k)?sel.delete(k):sel.add(k);apply()}))});
@@ -465,10 +562,15 @@ if(chs.length&&all.includes(NOCH)){const g=el("div","chgrp"+(sel.has(NOCH)?" on"
 g.append(row("chl",NOCH,"Other",D.filter(d=>!hasCh(d)).length,sel.has(NOCH),false,()=>{sel.has(NOCH)?sel.delete(NOCH):sel.add(NOCH);apply()}));box.append(g)}
 
 const S=D.filter(inSel),g=S.filter(d=>mk[cid(d)]==="g").length,m=S.filter(d=>mk[cid(d)]==="m").length,u=S.length-g-m;
+const T=S.filter(typeOk),cnt=v=>T.filter(d=>(mk[cid(d)]||"u")===v).length;
 const sf=$("sfilt");sf.replaceChildren();
-[["all",S.length],["m",m],["u",u],["g",g]].forEach(([k,n])=>{
+[["all",T.length],["m",cnt("m")],["u",cnt("u")],["g",cnt("g")]].forEach(([k,n])=>{
 const b=el("button","seg-b");b.type="button";b.dataset.k="show-"+k;b.setAttribute("aria-pressed",show===k);
 b.append(el("span","",SHOWN[k]),el("b","",n));b.onclick=()=>{show=k;store(SKEY,k);apply()};sf.append(b)});
+
+const tb=$("types");tb.replaceChildren();
+Object.keys(TYPES).forEach(t=>{const n=S.filter(d=>has(d,t)).length,l=row("chl","type-"+t,TYPES[t],n,types.has(t),false,()=>{
+types.has(t)?types.delete(t):types.add(t);if(!types.size)types.add("f");store(TKEY,JSON.stringify([...types]));apply()});tb.append(l)});
 
 const st=$("stats");st.replaceChildren();
 [["g","Got it",g],["m","Missed",m],["u","Not marked",u]].forEach(([k,t,n])=>{const x=el("div","stat s-"+k);x.append(el("b","",n),el("span","",t));st.append(x)});
@@ -493,6 +595,7 @@ $("n").textContent=has?(retry?"Repeat":"Card "+new Set(ord.slice(0,i+1)).size+" 
 $("p").style.width=finished?"100%":has?((total-left.size)/total*100)+"%":"0";
 $("prev").disabled=finished?false:ord.length<2;$("next").disabled=finished||ord.length<2;
 $("flip").disabled=!has;
+$("kopt").hidden=!has||f||kindNow().t!=="c";
 $("flip").hidden=has&&f;$("markrow").hidden=!(has&&f);
 c.replaceChildren();
 c.classList.toggle("flipped",has&&f);c.classList.toggle("isempty",!has);
@@ -509,8 +612,11 @@ const word=UNIT==="Ch"?"chapter":UNIT.toLowerCase();
 if(!D.length){
 e.append(el("p","empty-t","No cards yet"),el("p","","This exam's data file has no cards."));
 }else if(!sel.size){
-e.append(el("p","empty-t","Nothing selected"),el("p","","Choose at least one "+word+" or lecture to study."));
+e.append(el("p","empty-t","Nothing selected"),el("p","","Choose at least one "+word+" or "+(joined?"chapter":"lecture")+" to study."));
 b.append(btn("Choose "+word+"s","btn primary",openSheet));
+}else if(!D.some(d=>inSel(d)&&typeOk(d))){
+e.append(el("p","empty-t","No cards for these question types"),el("p","","None of the selected cards come as "+[...types].map(t=>TYPES[t].toLowerCase()).join(" or ")+"."));
+b.append(btn("Turn on flashcards","btn primary",()=>{types.add("f");store(TKEY,JSON.stringify([...types]));apply()}));
 }else{
 const msg={m:["No missed cards","You haven't marked any card in the selection as missed."],
 u:["No unmarked cards","Every card in the selection is already marked."],
@@ -522,18 +628,29 @@ if(chs.length)b.append(btn("Choose "+word+"s","btn",openSheet));
 e.append(b);c.append(e);
 }else{
 const d=D[ord[i]],s=mk[cid(d)];
+const sug=f&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
+$("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
 $("mmiss").setAttribute("aria-pressed",s==="m");$("mgot").setAttribute("aria-pressed",s==="g");
 const tag=el("div","tag");
-/* Skip "Lecture 1" when the chapter has only one lecture and no custom label. */
-let where="Q"+d.n;
-if(hasCh(d)){const l=lecOf(d),lecPart=groups[d.ch].size>1||LBL[d.ch+"-"+l]?" · "+lecLabel(d.ch,l):"";
-where=UNIT+" "+d.ch+(CH[d.ch]?" "+CH[d.ch]:"")+lecPart+" · "+where}
-tag.append(el("span","",where));
+tag.append(el("span","",d.where||whereOf(d,CH,LBL,UNIT,groups)));
 if(s)tag.append(el("span","badge s-"+s,s==="g"?"✓ Got it":"✗ Missed"));
 c.append(tag);
-if(!f)c.append(rich("q rich",d.q));
+const kd=kindNow(),cloze=cut(d.a).parts.length>0;
+if(!f){
+c.append(rich("q rich",d.q));
+if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),rich("cloze rich",d.a,"gap"));
+if(kd.t==="c"){
+c.append(el("p","lbl ask","Choose one"));
+if(cloze)c.append(rich("cloze rich",d.a,"still"));
+const box=el("div","opts");
+kd.opts.forEach((o,k)=>{const b=btn("","opt",()=>pick(k));b.append(el("b","","ABCDEF"[k]),rich("rich",o.t));box.append(b)});
+c.append(box)}
+}
 else{
-c.append(rich("q-small rich",d.q),el("p","lbl","Answer"),rich("a rich",d.a),el("p","lbl","Why"),rich("why rich",d.why));
+c.append(rich("q-small rich",d.q));
+if(picked!=null){const o=kd.opts[picked],v=el("div","verdict "+(o.ok?"ok":"no"));
+v.append(el("p","lbl",o.ok?"✓ Correct":"✗ Not quite. You chose:"));if(!o.ok)v.append(rich("rich",o.t));c.append(v)}
+c.append(el("p","lbl","Answer"),rich("a rich",d.a,kd.t==="b"||(kd.t==="c"&&cloze)?"mark":""),el("p","lbl","Why"),rich("why rich",d.why));
 if(d.mis)c.append(note("mis","Common mistake",d.mis));
 if(d.chk)c.append(note("chk","Check your slides",d.chk));
 c.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"));
@@ -543,16 +660,20 @@ c.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"
 if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(f?$("mmiss"):$("flip")).focus({preventScroll:true});
 }
 
-function flip(){if(!cur||!ord.length||finished)return;f=!f;render()}
+function flip(){if(!cur||!ord.length||finished)return;f=!f;picked=null;render()}
+/* Multiple choice: picking an option shows the answer and suggests a mark. You still choose the mark yourself. */
+function pick(k){const kd=kindNow();if(f||finished||kd.t!=="c"||!kd.opts[k])return;
+const focused=c.contains(document.activeElement);picked=k;f=true;render();window.scrollTo({top:0});
+if(focused)$(kd.opts[k].ok?"mgot":"mmiss").focus({preventScroll:true})}
 /* anim: how the new card enters (defaults: next slides in from the right, previous from the left). */
-function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
+function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;picked=null;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
 /* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
    Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round. */
 function mark(v,anim){if(!cur||!f||!ord.length)return;const k=ord[i];mk[cid(D[k])]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v==="g"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
 if(v==="m"){again.add(k);if(!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)}
 drawFilters();
-if(i<ord.length-1)go(1,anim);else{f=false;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
+if(i<ord.length-1)go(1,anim);else{f=false;picked=null;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
 
 function openSheet(){if(!cur)return;disarm();drawFilters();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");dlg.querySelector(".sheet-b").scrollTop=0}
 function closeSheet(){disarm();if(dlg.open){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}}
@@ -662,7 +783,7 @@ else throwCard(dir,()=>go(1));
 c.addEventListener("pointercancel",()=>{if(drag&&drag.on)springBack();drag=null});
 c.addEventListener("click",e=>{
 if(swiped){swiped=false;return}
-if(e.target.closest("button,a"))return;
+if(e.target.closest("button,a,.mb[role]"))return;
 if(window.getSelection&&String(getSelection()).length)return; /* selecting text shouldn't flip */
 flip()});
 
@@ -672,6 +793,7 @@ if(!cur||$("studyv").hidden||dlg.open||e.metaKey||e.ctrlKey||e.altKey)return;
 const t=e.target;if(t.closest&&t.closest("dialog,input,select,textarea"))return;
 if(e.key==="ArrowRight"){e.preventDefault();go(1)}
 else if(e.key==="ArrowLeft"){e.preventDefault();go(-1)}
+else if(/^[a-f]$/i.test(e.key))pick("abcdef".indexOf(e.key.toLowerCase()));
 else if(e.key==="1")mark("m");
 else if(e.key==="2")mark("g");
 else if(e.key===" "){
