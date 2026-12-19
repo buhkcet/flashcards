@@ -302,7 +302,7 @@ function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function unstore(k){try{localStorage.removeItem(k)}catch(e){}}
 function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-const LAST="fc_last",SHUF="fc_shuffle";
+const LAST="fc_last",SHUF="fc_shuffle"; /* shuffle is on unless turned off ("0") */
 
 /* ---------- Exam registry and loading ---------- */
 const EX={};
@@ -459,7 +459,7 @@ function optionsOf(d){
 if(!d.wrong&&isTF(d))return ["True","False"].map(t=>({t,ok:d.a.startsWith(t)}));
 const p=cut(d.a).parts;
 return shuffle([{t:p.length?p.join(", "):d.a,ok:true},...d.wrong.map(t=>({t,ok:false}))])}
-let types=new Set(["f"]);
+let types=new Set(["f","b","c"]); /* default: all types on */
 try{const t=JSON.parse(load(TKEY)).filter(x=>TYPES[x]);if(t.length)types=new Set(t)}catch(e){}
 const typeOk=d=>[...types].some(t=>has(d,t));
 
@@ -521,7 +521,7 @@ const c=$("c"),dlg=$("sheet"),clr=$("clr");
 /* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
    appear more than once. total = different cards in the session; again = cards missed at least once in it. */
 const REPEAT_GAP=5;
-let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,solved=false,rv=null,armed=null,openTok=0,enter=null;
+let shuffled=load(SHUF)!=="0",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,solved=false,rv=null,armed=null,openTok=0,enter=null;
 
 function useExam(ex,data){
 cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";joined=!!data.joined;
