@@ -26,11 +26,11 @@ wrong:["1, 2, 3","1, 3, 6","0, 1, 2"],why:r`A scalar is order 0, a vector order 
 {n:"8",q:"Give one example each of a scalar, vector and tensor field.",a:r`- Scalar: \(p\) or \(T\)
 - Vector: \(\mathbf{V}\) or \(\nabla p\)
 - Tensor: stress \(\boldsymbol{\tau}\) or \(\nabla\mathbf{V}\)`,why:"A vector is a first-order tensor, and a scalar is a zeroth-order tensor."},
-{n:"9",q:"How does taking the gradient change the order of a tensor?",a:"It [[increases it by 1]].",
-wrong:["decreases it by 1","doesn't change it","doubles it"],why:r`- Scalar → vector (\(\nabla p\))
+{n:"9",q:"How does taking the gradient change the order of a tensor?",a:"It [[increases]] the order by [[1]].",
+wrong:["decreases, 1","increases, 2","decreases, 2"],why:r`- Scalar → vector (\(\nabla p\))
 - Vector → tensor (\(\nabla\mathbf{V}\))`},
-{n:"10",q:"How does taking the divergence change the order of a tensor?",a:"It [[decreases it by 1]].",
-wrong:["increases it by 1","doesn't change it","halves it"],why:r`- Vector → scalar (\(\nabla\cdot\mathbf{V}\))
+{n:"10",q:"How does taking the divergence change the order of a tensor?",a:"It [[decreases]] the order by [[1]].",
+wrong:["increases, 1","decreases, 2","increases, 2"],why:r`- Vector → scalar (\(\nabla\cdot\mathbf{V}\))
 - Tensor → vector (\(\nabla\cdot\boldsymbol{\tau}\))`},
 {n:"11",q:"What is the gradient of a vector?",a:r`A tensor: the velocity gradient tensor \(\nabla\mathbf{V}\).`,
 wrong:[r`A scalar: the divergence \(\nabla\cdot\mathbf{V}\).`,r`A vector: the vorticity \(\nabla\times\mathbf{V}\).`,r`A scalar: the magnitude \(|\mathbf{V}|\).`],why:r`It has 9 components, \(\frac{\partial V_j}{\partial x_i}\).
