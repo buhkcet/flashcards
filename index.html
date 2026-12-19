@@ -99,6 +99,21 @@ main.home{display:block;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .lbl{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ac);margin:0 0 2px}
 .a{font-size:19px;line-height:1.45;font-weight:600;margin:0 0 16px}
 .why{margin:0 0 16px}
+/* Card text blocks (see rich() in the script) */
+.rich>:first-child{margin-top:0}.rich>:last-child{margin-bottom:0}
+.rich p{margin:0 0 .6em}
+.rich ul,.rich ol{margin:0 0 .6em;padding-left:1.35em}
+.rich li{margin:0 0 .35em}
+.rich li::marker{color:var(--mut)}
+.rich sub,.rich sup{font-size:.75em;line-height:0}
+.rich code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace}
+.eq{margin:.55em 0 .8em;overflow-x:auto;overflow-y:hidden;padding:.15em 0;touch-action:pan-x pan-y}
+/* Maths fonts that come with macOS/iOS and Windows; "math" is the browser's own choice elsewhere. */
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans Math",math;font-size:1.12em;font-weight:400}
+.eq math{min-width:max-content}
+.eq mtd{padding:.4em 0;text-align:right}
+.eq mtd:nth-child(even){text-align:left}
+.vec{font-weight:700}
 .note{border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:16px;border-left:4px solid}
 .note .lbl{color:inherit}
 .note.mis{background:var(--warnbg);color:var(--warnink);border-color:var(--warnline)}
@@ -249,7 +264,7 @@ function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function unstore(k){try{localStorage.removeItem(k)}catch(e){}}
 function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-const LAST="fc_last";
+const LAST="fc_last",SHUF="fc_shuffle";
 
 /* ---------- Exam registry and loading ---------- */
 const EX={};
@@ -269,6 +284,84 @@ document.head.append(s)}).catch(e=>{delete loading[key];throw e});
 }
 const marksOf=ex=>{try{const m=JSON.parse(load(ex.store+"_marks"));return m&&typeof m==="object"&&!Array.isArray(m)?m:{}}catch(e){return {}}};
 const chev='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+/* ---------- Card text: lines, lists and equations ----------
+   Cards are plain text plus: a new line = new paragraph, "- " or "1. " = list item, \( … \) = equation in a
+   sentence, \[ … \] on its own line = centred equation (\\ starts a new row, & lines the rows up).
+   Equations use a small part of LaTeX, turned into MathML, which browsers draw themselves. No library needed. */
+const MNS="http://www.w3.org/1998/Math/MathML";
+function mel(t,kids,at){const e=document.createElementNS(MNS,t);
+if(typeof kids==="string")e.textContent=kids;else if(kids)e.append(...kids);
+for(const k in at||{})e.setAttribute(k,at[k]);return e}
+const M_ID={alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",varepsilon:"ε",zeta:"ζ",eta:"η",theta:"θ",kappa:"κ",lambda:"λ",mu:"μ",nu:"ν",pi:"π",rho:"ρ",sigma:"σ",tau:"τ",phi:"φ",varphi:"φ",psi:"ψ",omega:"ω",Gamma:"Γ",Delta:"Δ",Theta:"Θ",Lambda:"Λ",Sigma:"Σ",Phi:"Φ",Psi:"Ψ",Omega:"Ω",infty:"∞",partial:"∂",nabla:"∇"};
+const M_OP={cdot:"·",times:"×",pm:"±",approx:"≈",neq:"≠",ne:"≠",equiv:"≡",le:"≤",leq:"≤",ge:"≥",geq:"≥",ll:"≪",gg:"≫",propto:"∝",to:"→",rightarrow:"→",Rightarrow:"⇒",int:"∫",iint:"∬",iiint:"∭",oint:"∮",oiint:"∯",sum:"∑",degree:"°",mid:"|","%":"%","$":"$","{":"{","}":"}","|":"‖"};
+const M_FN=["sin","cos","tan","cot","ln","log","exp","lim","max","min"];
+const M_SP={",":".17em",":":".22em",";":".28em"," ":".25em",quad:"1em",qquad:"2em"};
+const M_ACC={bar:"¯",overline:"‾",dot:"˙",hat:"^",vec:"→"};
+function tex(src,display){
+const T=src.match(/\\[A-Za-z]+|\\[^]|\d+(?:,\d{3})*(?:\.\d+)?|\s+|[^]/gu)||[];let p=0;
+const ws=()=>{while(p<T.length&&!T[p].trim())p++};
+const fail=m=>{throw new Error(m)};
+const row=k=>k.length===1?k[0]:mel("mrow",k);
+const raw=()=>{ws();if(T[p++]!=="{")fail("expected {");let s="",n=1;for(;p<T.length;p++){if(T[p]==="{")n++;else if(T[p]==="}"&&!--n){p++;return s}s+=T[p]}fail("missing }")};
+const arg=()=>{ws();if(T[p]==="{"){p++;const k=list("}");p++;return row(k)}return atom()};
+const op=(c,at)=>mel("mo",c,Object.assign("()[]|".includes(c)?{stretchy:"false"}:{},at));
+const delim=()=>{ws();let c=T[p++]||fail("missing bracket");if(c[0]==="\\")c=M_OP[c.slice(1)]||fail("unknown bracket "+c);return c==="."?"":c};
+function atom(){
+ws();const t=T[p++];if(t==null)fail("equation ends too early");
+if(t==="{"){p--;return arg()}
+if(/^\d/.test(t))return mel("mn",t);
+if(t[0]!=="\\"){
+if("}&^_".includes(t))fail("unexpected "+t);
+if(/\p{L}|[∂∇∞]/u.test(t))return mel("mi",t);
+return op(t==="-"?"−":t)}
+const c=t.slice(1);
+if(M_ID[c])return mel("mi",M_ID[c]);
+if(M_OP[c])return op(M_OP[c]);
+if(M_SP[c])return mel("mspace",null,{width:M_SP[c]});
+if(M_FN.includes(c)){ws();return mel("mo",c,{lspace:".1em",rspace:/^[(^_]|^\\left/.test(T[p]||"")?"0":".17em",movablelimits:"false"})}
+if(M_ACC[c]){let x=arg();if(c==="overline"||c==="bar")x=mel("mrow",[x,mel("mspace",null,{height:c==="bar"?".62em":".9em"})]); /* keeps the bar clear of the letter and primes */
+return mel("mover",[x,mel("mo",M_ACC[c],{stretchy:String(c==="overline")})],{accent:"true"})}
+if(c==="frac"||c==="tfrac"){const a=arg(),b=arg(),f=mel("mfrac",[a,b]);return c==="frac"?f:mel("mstyle",[f],{displaystyle:"false",scriptlevel:"0"})}
+if(c==="sqrt")return mel("msqrt",[arg()]);
+if(c==="text"||c==="mathrm")return mel("mtext",raw().replace(/^ | $/g,"\u00a0"));
+if(c==="mathbf"||c==="boldsymbol"){const x=raw().trim();return mel("mi",x[0]==="\\"?M_ID[x.slice(1)]||fail("unknown "+x):x,{mathvariant:"normal",class:"vec"})}
+if(c==="left"){const a=delim(),k=list("\\right");p++;const b=delim();return mel("mrow",[op(a,{stretchy:"true",form:"prefix"}),...k,op(b,{stretchy:"true",form:"postfix"})])}
+fail("unknown command "+t)}
+function list(end){
+const out=[];
+for(;;){ws();
+if(p>=T.length){if(end)fail("missing "+end);return out}
+if(T[p]===end||(!end&&(T[p]==="&"||T[p]==="\\\\")))return out;
+const lim=T[p]==="\\lim",b=atom();let sub,sup,pr="";
+for(;;){ws();if(T[p]==="'"){pr+="′";p++}else if(T[p]==="_"&&!sub){p++;sub=arg()}else if(T[p]==="^"&&!sup){p++;sup=arg()}else break}
+if(pr)sup=sup?mel("mrow",[mel("mo",pr),sup]):mel("mo",pr);
+out.push(lim&&sub?mel("munder",[b,sub]):sub&&sup?mel("msubsup",[b,sub,sup]):sub?mel("msub",[b,sub]):sup?mel("msup",[b,sup]):b)}}
+const rows=[[]];
+while(p<T.length){rows[rows.length-1].push(mel("mrow",list()));
+if(T[p]==="\\\\"){rows.push([]);p++;ws();if(p>=T.length)rows.pop()}else if(T[p]==="&"){p++;if(p>=T.length)rows[rows.length-1].push(mel("mrow"))}}
+const one=rows.length===1&&rows[0].length===1;
+const body=one?rows[0][0]:mel("mtable",rows.map(r=>mel("mtr",r.map(x=>mel("mtd",[x])))),{displaystyle:"true",columnalign:"right left"});
+return mel("math",[body],display?{display:"block"}:{})}
+function equation(src,display){try{return tex(src,display)}catch(e){console.warn("Equation not shown: "+src+" ("+e.message+")");return el("code","",src.trim())}}
+/* Plain text with simple subscripts and powers: F_c, T_max, 10^6, t^(−0.21). */
+function plain(to,s){
+let at=0;const re=/([\p{L}\p{N})])([_^])(\([^()]*\)|[−-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/gu;
+for(const m of s.matchAll(re)){to.append(s.slice(at,m.index)+m[1]);to.append(el(m[2]==="_"?"sub":"sup","",m[3].replace(/^\((.*)\)$/,"$1")));at=m.index+m[0].length}
+to.append(s.slice(at))}
+function inline(to,s){s.split(/\\\(([^]*?)\\\)/).forEach((x,k)=>k%2?to.append(equation(x,false)):x&&plain(to,x));return to}
+function rich(cls,txt){
+const box=el("div",cls);let li=null;
+String(txt).split(/(\\\[[^]*?\\\])/).forEach(part=>{
+if(part.startsWith("\\[")){const e=el("div","eq");e.append(equation(part.slice(2,-2),true));(li||box).append(e);return}
+part.split("\n").forEach((line,k)=>{
+if(!line.trim())return;
+const s=line.trim(),m=s.match(/^(?:(-)|(\d+)\.)\s+([^]*)/);
+if(m){const tag=m[1]?"ul":"ol";let l=box.lastElementChild;
+if(!l||l.localName!==tag){l=el(tag);if(m[2])l.start=+m[2];box.append(l)}
+li=el("li");inline(li,m[3]);l.append(li)}
+else{li=null;box.append(inline(el("p"),s))}})});
+return box}
 
 /* ---------- Home ---------- */
 function drawHome(){
@@ -314,7 +407,10 @@ const cards=()=>D.map((d,k)=>k).filter(k=>inSel(D[k])&&stOk(D[k]));
 const SHOWN={all:"All",m:"Missed",u:"Not marked",g:"Got it"};
 
 const c=$("c"),dlg=$("sheet"),clr=$("clr");
-let shuffled=false,ord=[],i=0,f=false,atEnd=false,armed=null,openTok=0,enter=null;
+/* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
+   appear more than once. total = different cards in the session; again = cards missed at least once in it. */
+const REPEAT_GAP=5;
+let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,armed=null,openTok=0,enter=null;
 
 function useExam(ex,data){
 cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";
@@ -328,7 +424,7 @@ try{const s=JSON.parse(load(KEY));if(Array.isArray(s))sel=new Set(s.filter(k=>al
 if(!sel.size)all.forEach(k=>sel.add(k));
 mk=marksOf(ex);
 show=load(SKEY);if(!["all","m","u","g"].includes(show))show="all";
-shuffled=false;$("shuf").setAttribute("aria-pressed","false");
+$("shuf").setAttribute("aria-pressed",shuffled);
 const word=UNIT==="Ch"?"chapters":UNIT.toLowerCase()+"s";
 $("unit-h").textContent=word[0].toUpperCase()+word.slice(1);
 $("unit-sec").hidden=!chs.length;
@@ -338,7 +434,8 @@ $("clr-note").textContent=chs.length?"Only clears marks in the selected "+word+"
 
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 /* The list is only rebuilt when a filter changes, never when a card is marked. */
-function build(){ord=cards();if(shuffled)shuffle(ord);i=0;f=false;atEnd=false}
+function build(list){ord=list||cards();if(shuffled)shuffle(ord);total=ord.length;again=new Set();i=0;f=false;finished=false}
+function restart(list){build(list);drawFilters();render();window.scrollTo({top:0})}
 function apply(){saveSel();build();drawFilters();render()}
 
 function selSummary(){
@@ -380,26 +477,33 @@ const bar=$("sbar");bar.replaceChildren();
 if(!armed)clr.disabled=!(g+m);
 
 $("fsum").textContent=selSummary()+(show==="all"?"":" · "+SHOWN[show]);
-$("fcount").textContent=ord.length;
-$("fbtn").setAttribute("aria-label","Choose cards. Now: "+$("fsum").textContent+", "+ord.length+" cards");
-$("done").textContent=ord.length?"Study "+ord.length+" card"+(ord.length===1?"":"s"):"Done";
+$("fcount").textContent=total;
+$("fbtn").setAttribute("aria-label","Choose cards. Now: "+$("fsum").textContent+", "+total+" cards");
+$("done").textContent=total?"Study "+total+" card"+(total===1?"":"s"):"Done";
 if(fk){const t=document.querySelector('[data-k="'+fk+'"]');if(t&&t!==ae)t.focus()}
 }
 
-function note(cls,lbl,txt){const b=el("div","note "+cls);b.append(el("p","lbl",lbl),document.createTextNode(txt));return b}
+function note(cls,lbl,txt){const b=el("div","note "+cls);b.append(el("p","lbl",lbl),rich("rich",txt));return b}
 function btn(txt,cls,fn){const b=el("button",cls,txt);b.type="button";b.onclick=e=>{e.stopPropagation();fn()};return b}
 
 function render(){
-const ae=document.activeElement,has=ord.length>0;
-$("n").textContent=has?"Card "+(i+1)+" of "+ord.length+(atEnd?" · end of list":""):"No cards";
-$("p").style.width=has?((i+1)/ord.length*100)+"%":"0";
-$("prev").disabled=$("next").disabled=ord.length<2;
+const ae=document.activeElement,has=ord.length>0&&!finished;
+const left=new Set(ord.slice(i+1)),back=[...left].filter(k=>again.has(k)).length,retry=has&&ord.indexOf(ord[i])<i;
+$("n").textContent=has?(retry?"Repeat":"Card "+new Set(ord.slice(0,i+1)).size+" of "+total)+(back?" · "+back+" coming back":""):finished?"Round finished":"No cards";
+$("p").style.width=finished?"100%":has?((total-left.size)/total*100)+"%":"0";
+$("prev").disabled=finished?false:ord.length<2;$("next").disabled=finished||ord.length<2;
 $("flip").disabled=!has;
 $("flip").hidden=has&&f;$("markrow").hidden=!(has&&f);
 c.replaceChildren();
 c.classList.toggle("flipped",has&&f);c.classList.toggle("isempty",!has);
 c.classList.remove("a-in","a-r","a-l","a-deck");void c.offsetWidth;c.classList.add("a-"+(enter||"in"));enter=null;
-if(!has){
+if(finished){
+const e=el("div","empty"),b=el("div","btns"),n=again.size,redo=[...again];
+e.append(el("p","empty-t","Round finished"),el("p","",n?(total-n)+" of "+total+" right first time. You needed another try on "+n+".":"You got "+(total===1?"it":"all "+total)+" right first time."));
+if(n)b.append(btn(n===1?"Repeat the card you missed":"Repeat the "+n+" you missed","btn primary",()=>restart(redo)));
+b.append(btn("Go through all again",n?"btn":"btn primary",()=>restart()));
+e.append(b);c.append(e);
+}else if(!has){
 const e=el("div","empty"),b=el("div","btns");
 const word=UNIT==="Ch"?"chapter":UNIT.toLowerCase();
 if(!D.length){
@@ -427,9 +531,9 @@ where=UNIT+" "+d.ch+(CH[d.ch]?" "+CH[d.ch]:"")+lecPart+" · "+where}
 tag.append(el("span","",where));
 if(s)tag.append(el("span","badge s-"+s,s==="g"?"✓ Got it":"✗ Missed"));
 c.append(tag);
-if(!f)c.append(el("p","q",d.q));
+if(!f)c.append(rich("q rich",d.q));
 else{
-c.append(el("p","q-small",d.q),el("p","lbl","Answer"),el("p","a",d.a),el("p","lbl","Why"),el("p","why",d.why));
+c.append(rich("q-small rich",d.q),el("p","lbl","Answer"),rich("a rich",d.a),el("p","lbl","Why"),rich("why rich",d.why));
 if(d.mis)c.append(note("mis","Common mistake",d.mis));
 if(d.chk)c.append(note("chk","Check your slides",d.chk));
 c.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"));
@@ -439,12 +543,16 @@ c.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"
 if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(f?$("mmiss"):$("flip")).focus({preventScroll:true});
 }
 
-function flip(){if(!cur||!ord.length)return;f=!f;render()}
+function flip(){if(!cur||!ord.length||finished)return;f=!f;render()}
 /* anim: how the new card enters (defaults: next slides in from the right, previous from the left). */
-function go(k,anim){if(!cur||!ord.length)return;i=(i+k+ord.length)%ord.length;f=false;atEnd=false;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
-/* Marking saves and moves on. On the last card it stays put instead of wrapping. */
-function mark(v,anim){if(!cur||!f||!ord.length)return;mk[cid(D[ord[i]])]=v;saveMk();drawFilters();
-if(i<ord.length-1)go(1,anim);else{f=false;atEnd=true;enter=anim||"in";render()}}
+function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
+/* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
+   Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round. */
+function mark(v,anim){if(!cur||!f||!ord.length)return;const k=ord[i];mk[cid(D[k])]=v;saveMk();
+const rest=ord.filter((x,j)=>j<=i||x!==k);if(v==="g"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
+if(v==="m"){again.add(k);if(!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)}
+drawFilters();
+if(i<ord.length-1)go(1,anim);else{f=false;finished=true;enter=anim||"in";render();window.scrollTo({top:0})}}
 
 function openSheet(){if(!cur)return;disarm();drawFilters();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");dlg.querySelector(".sheet-b").scrollTop=0}
 function closeSheet(){disarm();if(dlg.open){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}}
@@ -486,7 +594,7 @@ $("prev").onclick=()=>go(-1);
 $("next").onclick=()=>go(1);
 $("mmiss").onclick=()=>mark("m");
 $("mgot").onclick=()=>mark("g");
-$("shuf").onclick=()=>{if(!cur)return;shuffled=!shuffled;$("shuf").setAttribute("aria-pressed",shuffled);build();drawFilters();render()};
+$("shuf").onclick=()=>{if(!cur)return;shuffled=!shuffled;store(SHUF,shuffled?"1":"0");$("shuf").setAttribute("aria-pressed",shuffled);build();drawFilters();render()};
 $("fbtn").onclick=openSheet;
 $("done").onclick=closeSheet;
 $("x").onclick=closeSheet;
@@ -525,7 +633,8 @@ busy=true;c.classList.remove("dragging");c.classList.add("fly");
 c.style.transform="translateX("+(dir*(c.offsetWidth+80))+"px) rotate("+(dir*14)+"deg)";
 setTimeout(()=>{clearDrag();busy=false;then()},200);
 }
-c.addEventListener("pointerdown",e=>{if(e.button||busy||!ord.length)return;
+c.addEventListener("pointerdown",e=>{if(e.button||busy||!ord.length||finished)return;
+const eq=e.target.closest(".eq");if(eq&&eq.scrollWidth>eq.clientWidth)return; /* wide equations scroll sideways instead */
 drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,on:false,hist:[{t:e.timeStamp,x:e.clientX}]};swiped=false});
 c.addEventListener("pointermove",e=>{
 if(!drag||e.pointerId!==drag.id)return;
