@@ -120,8 +120,11 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .cloze{font-size:18px}
 .gap-tip{font-size:13px;color:var(--mut);margin:0 0 8px}
 .reveal{margin-top:20px;padding-top:4px;border-top:1px solid var(--line)}
-.gap{display:inline-block;min-width:4.5em;height:1.5em;vertical-align:middle;margin:1px 0;padding:0;border:0;border-bottom:2px solid var(--ac);border-radius:5px 5px 0 0;background:var(--acsoft);font:inherit}
-.gap.wide{display:block;width:100%;height:3.2em;margin:.5em 0 .8em}
+/* Gaps on multiple choice cards can't be opened (the options fill them), so they look like a plain exam gap:
+   a thin grey line, no box, no accent color, nothing to hover. Tappable blanks (.blank, below) are blue boxes. */
+.gap{display:inline-block;min-width:4.5em;height:1.2em;vertical-align:baseline;margin:0 2px;padding:0;border:0;border-bottom:1.5px solid var(--mut);opacity:.6;background:none;font:inherit}
+.gap.wide{display:block;width:100%;height:2.4em;margin:.5em 0 .8em}
+.still .mb{color:transparent;border-bottom:1.5px solid var(--mut)}
 /* A tappable blank holds its answer from the start, hidden, so it is exactly as big as the answer and doesn't jump when shown. */
 .blank{background:var(--acsoft);border-radius:4px;padding:1px 2px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .blank.hid{border-radius:4px 4px 0 0;box-shadow:0 2px 0 var(--ac)}
@@ -439,7 +442,7 @@ text+=a.slice(p,s)+"\uE000"+parts.length+"\uE001";parts.push(a.slice(s+2,e));p=e
 const isBlock=t=>t.trim().startsWith("\\[");
 /* mode: none = read normally, "mark" = highlight the blanked words, "gap" = gaps to tap, "still" = gaps that can't be tapped */
 function rich(cls,txt,mode){
-const box=el("div",cls+(mode==="mark"?" marked":mode?" gaps":""));let li=null;
+const box=el("div",cls+(mode==="mark"?" marked":mode==="gap"?" gaps":mode?" still":""));let li=null;
 let {text,parts}=cut(String(txt));
 text=text.replace(/\uE000(\d+)\uE001/g,(m,k)=>!mode||(mode==="mark"&&isBlock(parts[k]))?parts[k]:mode==="still"&&isBlock(parts[k])?"":m); /* no empty box above equation options */
 const inline=(to,s)=>{s.split(/\uE000(\d+)\uE001/).forEach((x,k)=>k%2?to.append(blank(parts[x],+x,parts.length)):eqs(to,x));return to};
@@ -884,7 +887,7 @@ else throwCard(dir,()=>go(1));
 c.addEventListener("pointercancel",()=>{if(drag&&drag.on)springBack();drag=null});
 c.addEventListener("click",e=>{
 if(swiped){swiped=false;return}
-if(e.target.closest("button,a,.blank,.gap,.gaps .mb"))return; /* only the card's background flips it, never a blank or an option */
+if(e.target.closest("button,a,.blank,.gaps .mb"))return; /* only the card's background flips it, never a blank or an option */
 if(window.getSelection&&String(getSelection()).length)return; /* selecting text shouldn't flip */
 flip()});
 
