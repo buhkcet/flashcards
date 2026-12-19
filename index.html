@@ -118,18 +118,30 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 .ask{margin-top:18px}
 .cloze{font-size:18px}
 .gap-tip{font-size:13px;color:var(--mut);margin:0 0 8px}
+.reveal{margin-top:20px;padding-top:4px;border-top:1px solid var(--line)}
 .gap{display:inline-block;min-width:4.5em;height:1.5em;vertical-align:middle;margin:1px 0;padding:0;border:0;border-bottom:2px solid var(--ac);border-radius:5px 5px 0 0;background:var(--acsoft);font:inherit}
-button.gap{cursor:pointer}
 .gap.wide{display:block;width:100%;height:3.2em;margin:.5em 0 .8em}
+/* A tappable blank holds its answer from the start, hidden, so it is exactly as big as the answer and doesn't jump when shown. */
+.blank{background:var(--acsoft);border-radius:4px;padding:1px 2px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.blank.hid{border-radius:4px 4px 0 0;box-shadow:0 2px 0 var(--ac)}
+.blank.hid>.blank-in{visibility:hidden}
+div.blank{display:block;margin:.5em 0 .8em;padding:2px 6px}
 mark{background:var(--acsoft);color:inherit;border-radius:4px;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .marked .mb,.gaps .mb{background:var(--acsoft);border-radius:4px}
-.gaps .mb:not(.open){color:transparent;cursor:pointer;box-shadow:0 2px 0 var(--ac)}
+.gaps .mb{cursor:pointer}
+.gaps .mb:not(.open){color:transparent;box-shadow:0 2px 0 var(--ac)}
 .opts{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .opt>b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acsoft);color:var(--ac);font-size:14px;display:grid;place-items:center}
 .opt>.rich{flex:1;min-width:0}
 .opt math{font-size:1em}.opt .eq{margin:0}.opt .eq math{width:max-content;margin:0}
 @media(hover:hover){.opt:hover{border-color:var(--ac)}}
+/* After a pick: the right option turns green, a wrong pick yellow, the rest fade. */
+.opts.done .opt{cursor:default}
+.opts.done .opt:not(.ok):not(.no){opacity:.55}
+.opt.ok{background:var(--goodbg);border-color:var(--good);color:var(--good)}
+.opt.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.opt.ok>b{background:var(--good);color:var(--surface)}.opt.no>b{background:var(--bad);color:var(--surface)}
 .verdict{border-radius:10px;padding:10px 14px;margin:0 0 16px}
 .verdict .lbl{color:inherit}
 .verdict.ok{background:var(--goodbg);color:var(--good)}
@@ -410,10 +422,13 @@ text=text.replace(/\uE000(\d+)\uE001/g,(m,k)=>!mode||(mode==="mark"&&isBlock(par
 const inline=(to,s)=>{s.split(/\uE000(\d+)\uE001/).forEach((x,k)=>k%2?to.append(blank(parts[x],+x,parts.length)):eqs(to,x));return to};
 function blank(t,k,n){
 if(mode==="mark")return eqs(el("mark"),t);
-const g=el(mode==="gap"?"button":"span","gap"+(isBlock(t)?" wide":""),"\u00a0");
-if(mode!=="gap"){g.setAttribute("role","img");g.setAttribute("aria-label","blank");return g}
-g.type="button";g.setAttribute("aria-label","Blank "+(k+1)+" of "+n+". Show it");
-g.onclick=()=>g.replaceWith(isBlock(t)?rich("rich",t):eqs(el("mark"),t));return g}
+if(mode!=="gap"){const g=el("span","gap"+(isBlock(t)?" wide":""),"\u00a0");g.setAttribute("role","img");g.setAttribute("aria-label","blank");return g}
+/* Click (or Enter/Space) shows the answer, and again hides it. */
+const blk=isBlock(t),g=el(blk?"div":"span","blank hid"),label="Blank "+(k+1)+" of "+n;
+g.append(blk?rich("rich blank-in",t):eqs(el("span","blank-in"),t));
+g.setAttribute("role","button");g.tabIndex=0;g.setAttribute("aria-expanded","false");g.setAttribute("aria-label",label+". Show it");
+toggler(g,()=>{const hid=g.classList.toggle("hid");g.setAttribute("aria-expanded",String(!hid));g.setAttribute("aria-label",label+(hid?". Show it":". Hide it"))});
+return g}
 text.split(/(\\\[[^]*?\\\])/).forEach(part=>{
 if(part.startsWith("\\[")){const e=el("div","eq");e.append(equation(part.slice(2,-2),true));(li||box).append(e);return}
 part.split("\n").forEach((line,k)=>{
@@ -424,10 +439,14 @@ if(!l||l.localName!==tag){l=el(tag);if(m[2])l.start=+m[2];box.append(l)}
 li=el("li");inline(li,m[3]);l.append(li)}
 else{li=null;box.append(inline(el("p"),s))}})});
 if(mode==="gap")box.querySelectorAll(".mb").forEach(m=>{
-const open=e=>{if(m.classList.contains("open")||(e.key&&e.key!=="Enter"))return;e.stopPropagation();m.classList.add("open");["role","tabindex","aria-label"].forEach(x=>m.removeAttribute(x))};
 m.setAttribute("role","button");m.setAttribute("tabindex","0");m.setAttribute("aria-label","Blank. Show it");
-m.addEventListener("click",open);m.addEventListener("keydown",open)});
+toggler(m,()=>m.setAttribute("aria-label",m.classList.toggle("open")?"Blank. Hide it":"Blank. Show it"))});
 return box}
+/* Click, Enter or Space runs fn. The card ignores clicks on blanks (see the card's click handler), and keys stop here so Space doesn't flip. */
+function toggler(x,fn){
+const run=()=>{fn();blanksChanged()};
+x.addEventListener("click",run);
+x.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();run()})}
 
 /* ---------- Question types ----------
    Every card is a flashcard. f = flashcard, b = fill in the blank (the answer has blanks),
@@ -502,7 +521,7 @@ const c=$("c"),dlg=$("sheet"),clr=$("clr");
 /* ord is the running order for this session. A missed card is added to it again a few cards later, so it can
    appear more than once. total = different cards in the session; again = cards missed at least once in it. */
 const REPEAT_GAP=5;
-let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,armed=null,openTok=0,enter=null;
+let shuffled=load(SHUF)==="1",ord=[],total=0,again=new Set(),i=0,f=false,finished=false,kinds=new Map(),picked=null,solved=false,rv=null,armed=null,openTok=0,enter=null;
 
 function useExam(ex,data){
 cur=ex;CH=data.CH||{};D=data.D||[];LBL=data.LBL||{};UNIT=data.unit||"Ch";joined=!!data.joined;
@@ -596,11 +615,10 @@ $("n").textContent=has?(retry?"Repeat":"Card "+new Set(ord.slice(0,i+1)).size+" 
 $("p").style.width=finished?"100%":has?((total-left.size)/total*100)+"%":"0";
 $("prev").disabled=finished?false:ord.length<2;$("next").disabled=finished||ord.length<2;
 $("flip").disabled=!has;
-$("kopt").hidden=!has||f||kindNow().t!=="c";
-$("flip").hidden=has&&f;$("markrow").hidden=!(has&&f);
+solved=false;rv=null;
 c.replaceChildren();
 c.classList.toggle("flipped",has&&f);c.classList.toggle("isempty",!has);
-c.classList.remove("a-in","a-r","a-l","a-deck");void c.offsetWidth;c.classList.add("a-"+(enter||"in"));enter=null;
+c.classList.remove("a-in","a-r","a-l","a-deck");if(enter!=="none"){void c.offsetWidth;c.classList.add("a-"+(enter||"in"))}enter=null;
 if(finished){
 const e=el("div","empty"),b=el("div","btns"),n=again.size,redo=[...again];
 e.append(el("p","empty-t","Round finished"),el("p","",n?(total-n)+" of "+total+" right first time. You needed another try on "+n+".":"You got "+(total===1?"it":"all "+total)+" right first time."));
@@ -629,8 +647,6 @@ if(chs.length)b.append(btn("Choose "+word+"s","btn",openSheet));
 e.append(b);c.append(e);
 }else{
 const d=D[ord[i]],s=mk[cid(d)];
-const sug=f&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
-$("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
 $("mmiss").setAttribute("aria-pressed",s==="m");$("mgot").setAttribute("aria-pressed",s==="g");
 const tag=el("div","tag");
 tag.append(el("span","",d.where||whereOf(d,CH,LBL,UNIT,groups)));
@@ -639,38 +655,64 @@ c.append(tag);
 const kd=kindNow(),cloze=cut(d.a).parts.length>0;
 if(!f){
 c.append(rich("q rich",d.q));
-if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),el("p","gap-tip","Click a blank to reveal the answer"),rich("cloze rich",d.a,"gap"));
+if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),el("p","gap-tip","Click a blank to show it, click again to hide it"),rich("cloze rich",d.a,"gap"));
 if(kd.t==="c"){
 c.append(el("p","lbl ask","Choose one"));
 if(cloze)c.append(rich("cloze rich",d.a,"still"));
-const box=el("div","opts");
-kd.opts.forEach((o,k)=>{const b=btn("","opt",()=>pick(k));b.append(el("b","","ABCDEF"[k]),rich("rich",o.t));box.append(b)});
-c.append(box)}
+const box=el("div","opts"+(picked!=null?" done":""));
+kd.opts.forEach((o,k)=>{const b=btn("","opt"+(picked==null?"":o.ok?" ok":k===picked?" no":""),()=>pick(k));
+if(picked!=null)b.setAttribute("aria-disabled","true");if(k===picked)b.setAttribute("aria-pressed","true");
+b.append(el("b","","ABCDEF"[k]),rich("rich",o.t));box.append(b)});
+c.append(box);solved=picked!=null}
+/* Fill in the blank and multiple choice: the answer and explanation wait under the question,
+   shown once every blank is open or an option is picked (see bar). */
+if(kd.t!=="f"){rv=el("div","reveal");
+if(kd.t==="c")rv.append(el("p","lbl","Answer"),rich("a rich",d.a,cloze?"mark":""));
+explain(rv,d);c.append(rv)}
 }
 else{
 c.append(rich("q-small rich",d.q));
 if(picked!=null){const o=kd.opts[picked],v=el("div","verdict "+(o.ok?"ok":"no"));
 v.append(el("p","lbl",o.ok?"✓ Correct":"✗ Not quite. You chose:"));if(!o.ok)v.append(rich("rich",o.t));c.append(v)}
-c.append(el("p","lbl","Answer"),rich("a rich",d.a,kd.t==="b"||(kd.t==="c"&&cloze)?"mark":""),el("p","lbl","Why"),rich("why rich",d.why));
-if(d.mis)c.append(note("mis","Common mistake",d.mis));
-if(d.chk)c.append(note("chk","Check your slides",d.chk));
-c.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"));
+c.append(el("p","lbl","Answer"),rich("a rich",d.a,kd.t==="b"||(kd.t==="c"&&cloze)?"mark":""));
+explain(c,d);
 }
 }
+bar();
 /* If the focused control was just hidden (Show answer ↔ mark buttons), move focus to its replacement. */
-if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(f?$("mmiss"):$("flip")).focus({preventScroll:true});
+if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(answered()?$("mmiss"):$("flip")).focus({preventScroll:true});
 }
+function explain(to,d){
+to.append(el("p","lbl","Why"),rich("why rich",d.why));
+if(d.mis)to.append(note("mis","Common mistake",d.mis));
+if(d.chk)to.append(note("chk","Check your slides",d.chk));
+to.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"))}
+/* The answer is showing: the card is flipped, or its blanks are all open, or an option is picked. Then it can be marked. */
+const answered=()=>ord.length>0&&!finished&&(f||solved);
+/* Action bar (Show answer, or the mark buttons) and the explanation under the question. */
+function bar(){
+const has=ord.length>0&&!finished,ans=answered();
+$("kopt").hidden=!has||ans||kindNow().t!=="c";
+$("flip").hidden=ans;$("markrow").hidden=!ans;
+const sug=ans&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
+$("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
+if(rv)rv.hidden=!solved}
+/* A blank was opened or closed: show the explanation once all are open, hide it again when one closes. */
+function blanksChanged(){const cl=c.querySelector(".cloze.gaps");if(!cl||f)return;
+const ae=document.activeElement;solved=!cl.querySelector(".blank.hid,.mb:not(.open)");bar();
+if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(solved?$("mmiss"):$("flip")).focus({preventScroll:true})}
 
-function flip(){if(!cur||!ord.length||finished)return;f=!f;picked=null;render()}
-/* Multiple choice: picking an option shows the answer and suggests a mark. You still choose the mark yourself. */
-function pick(k){const kd=kindNow();if(f||finished||kd.t!=="c"||!kd.opts[k])return;
-const focused=c.contains(document.activeElement);picked=k;f=true;render();window.scrollTo({top:0});
+function flip(){if(!cur||!ord.length||finished)return;f=!f;render()}
+/* Multiple choice: picking an option marks it right or wrong in place (the card doesn't flip), once per card,
+   shows the answer and explanation under the options, and suggests a mark. You still choose the mark yourself. */
+function pick(k){const kd=kindNow();if(f||finished||kd.t!=="c"||!kd.opts[k]||picked!=null)return;
+const focused=c.contains(document.activeElement);picked=k;enter="none";render(); /* "none": no flip animation */
 if(focused)$(kd.opts[k].ok?"mgot":"mmiss").focus({preventScroll:true})}
 /* anim: how the new card enters (defaults: next slides in from the right, previous from the left). */
 function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;picked=null;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
 /* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
    Going back and changing a mark to "Got it" also cancels the repeat. The last card ends the round. */
-function mark(v,anim){if(!cur||!f||!ord.length)return;const k=ord[i];mk[cid(D[k])]=v;saveMk();
+function mark(v,anim){if(!cur||!answered())return;const k=ord[i];mk[cid(D[k])]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v==="g"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
 if(v==="m"){again.add(k);if(!ord.includes(k,i+1))ord.splice(Math.min(i+1+REPEAT_GAP,ord.length),0,k)}
 drawFilters();
@@ -740,9 +782,9 @@ const FLICK_SPEED=.45,FLICK_MIN=30; /* px per ms, and the shortest distance a fl
 let drag=null,swiped=false,busy=false;
 function clearDrag(){c.classList.remove("dragging","fly");c.style.transform="";c.style.removeProperty("--g");c.style.removeProperty("--m")}
 function moveCard(dx){
-if(!f&&dx>0)dx=Math.min(dx*.15,18); /* question side: rubber-band to the right, no action */
+if(!answered()&&dx>0)dx=Math.min(dx*.15,18); /* question side: rubber-band to the right, no action */
 c.style.transform="translateX("+dx+"px) rotate("+(dx/24)+"deg)";
-if(f){const p=Math.min(Math.abs(dx)/110,1);c.style.setProperty("--g",dx>0?p:0);c.style.setProperty("--m",dx<0?p:0)}
+if(answered()){const p=Math.min(Math.abs(dx)/110,1);c.style.setProperty("--g",dx>0?p:0);c.style.setProperty("--m",dx<0?p:0)}
 }
 function springBack(){
 if(reduceMotion.matches){clearDrag();return}
@@ -777,14 +819,14 @@ const v=a&&b&&b.t>a.t?(b.x-a.x)/(b.t-a.t):0; /* px/ms over the last 100 ms; 0 if
 const far=Math.abs(d.dx)>=Math.min(100,c.offsetWidth*.25);
 const flick=Math.abs(v)>=FLICK_SPEED&&Math.abs(d.dx)>=FLICK_MIN&&Math.sign(v)===Math.sign(d.dx);
 const dir=d.dx>0?1:-1;
-if(!(far||flick)||(!f&&dir>0)){springBack();return}
-if(f)throwCard(dir,()=>mark(dir>0?"g":"m","deck"));
+if(!(far||flick)||(!answered()&&dir>0)){springBack();return}
+if(answered())throwCard(dir,()=>mark(dir>0?"g":"m","deck"));
 else throwCard(dir,()=>go(1));
 });
 c.addEventListener("pointercancel",()=>{if(drag&&drag.on)springBack();drag=null});
 c.addEventListener("click",e=>{
 if(swiped){swiped=false;return}
-if(e.target.closest("button,a,.mb[role]"))return;
+if(e.target.closest("button,a,.blank,.gap,.gaps .mb"))return; /* only the card's background flips it, never a blank or an option */
 if(window.getSelection&&String(getSelection()).length)return; /* selecting text shouldn't flip */
 flip()});
 
