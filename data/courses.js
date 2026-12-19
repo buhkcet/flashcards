@@ -16,5 +16,8 @@ FC.courses([
   {id:"fluids2", code:"Fluid Dynamics 2", name:"", exams:[
     {id:"midterm1", name:"Midterm 1 · Part 1", file:"data/fluids2-midterm1.js"},
     {id:"final", name:"Final exam · Part 1", file:"data/fluids2-final.js"}
+  ]},
+  {id:"pm", code:"Project Management", name:"MECH 3170", exams:[
+    {id:"final", name:"Final exam · Part 1", file:"data/pm-final.js"}
   ]}
 ]);
