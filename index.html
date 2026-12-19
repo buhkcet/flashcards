@@ -230,6 +230,7 @@ body:has(dialog[open]){overflow:hidden}
 .fine{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:center}
 .seg.modes{grid-template-columns:repeat(3,1fr)}.seg.modes .seg-b{grid-column:auto;min-height:44px;font-weight:600}
 .mode-cap{margin:8px 0 10px}
+.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 .link.info{font-size:13px;color:var(--mut);font-weight:500}
 .howto{font-size:13px;line-height:1.45;color:var(--mut);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin-bottom:10px}
 .howto p{margin:10px 0}.howto b{color:var(--ink)}#types:empty{display:none}
@@ -792,8 +793,31 @@ function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)fin
    "Got it" on a guided card saves 'h' (with help), unless the card was already 'g'. In Step up, an 'h' card also
    comes back a few cards later as a plain flashcard, to earn 'g'. A repeat is asked the way kindFor says: in Step up
    and Practice a missed card comes back guided (the bottom of the ladder), in Flashcards as a flashcard. */
+/* A short confetti burst from the Got it button: a few light green bits for "With help", more and brighter for
+   "Got it". It's drawn on a canvas that ignores clicks, so the next card is never blocked. Off with reduced motion. */
+let fx=null;
+function confetti(v){
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+const colors=v==="g"?[col("--good"),col("--ac"),col("--badfill"),col("--helpfill")]:[col("--helpfill"),col("--help")];
+const b=$("mgot"),r=(b.offsetParent?b:c).getBoundingClientRect(),x0=r.left+r.width/2,y0=r.top+r.height/3;
+if(!fx){const cv=el("canvas","fx");cv.setAttribute("aria-hidden","true");document.body.append(cv);fx={cv,ctx:cv.getContext("2d"),ps:[],run:false}}
+const dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight;
+if(fx.cv.width!==W*dpr||fx.cv.height!==H*dpr){fx.cv.width=W*dpr;fx.cv.height=H*dpr}
+const n=v==="g"?40:14,sp=v==="g"?1:.7;
+for(let k=0;k<n;k++){const a=-Math.PI/2+(Math.random()-.5)*Math.PI*.9,s=(4+Math.random()*6)*sp;
+fx.ps.push({x:x0+(Math.random()-.5)*r.width*.5,y:y0,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2*sp,w:4+Math.random()*4,h:6+Math.random()*5,
+rot:Math.random()*6,vr:(Math.random()-.5)*.4,c:colors[k%colors.length],t:0,life:55+Math.random()*30})}
+if(fx.run)return;fx.run=true;
+const step=()=>{const {ctx,ps}=fx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+for(let k=ps.length-1;k>=0;k--){const p=ps[k];p.t++;p.vy+=.28;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+if(p.t>p.life){ps.splice(k,1);continue}
+ctx.save();ctx.globalAlpha=Math.min(1,(p.life-p.t)/15);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*1.7)));ctx.restore()}
+if(ps.length)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);fx.run=false}};
+requestAnimationFrame(step)}
 function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]);
 if(v==="g"&&kindNow().t!=="f"&&mk[id]!=="g")v="h";
+if(v==="g"||v==="h")confetti(v);
 mk[id]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v!=="m"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
 if(v==="m")again.add(k);
