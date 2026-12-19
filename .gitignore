@@ -1,0 +1,6 @@
+# Source PDFs and notes used to make cards; the site does not use them
+pdfs/
+
+# OS files
+.DS_Store
+Thumbs.db
