@@ -117,6 +117,7 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans M
 /* Blanks and multiple choice */
 .ask{margin-top:18px}
 .cloze{font-size:18px}
+.gap-tip{font-size:13px;color:var(--mut);margin:0 0 8px}
 .gap{display:inline-block;min-width:4.5em;height:1.5em;vertical-align:middle;margin:1px 2px;padding:0;border:0;border-bottom:2px solid var(--ac);border-radius:5px 5px 0 0;background:var(--acsoft);font:inherit}
 button.gap{cursor:pointer}
 .gap.wide{display:block;width:100%;height:3.2em;margin:.5em 0 .8em}
@@ -638,7 +639,7 @@ c.append(tag);
 const kd=kindNow(),cloze=cut(d.a).parts.length>0;
 if(!f){
 c.append(rich("q rich",d.q));
-if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),rich("cloze rich",d.a,"gap"));
+if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),el("p","gap-tip","Click a blank to reveal the answer"),rich("cloze rich",d.a,"gap"));
 if(kd.t==="c"){
 c.append(el("p","lbl ask","Choose one"));
 if(cloze)c.append(rich("cloze rich",d.a,"still"));
