@@ -198,6 +198,7 @@ padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-b
 .mid{flex:1;display:flex;gap:10px;min-width:0}
 .mid .btn{flex:1;min-height:52px;font-size:17px;padding:0 10px;white-space:nowrap;min-width:0}
 #markrow{flex:1;display:flex;gap:10px}
+#cont{flex:1}
 
 /* Filter sheet */
 dialog.sheet{border:0;padding:0;margin:0;color:var(--ink);background:var(--bg);width:100%;max-width:none;max-height:88vh;max-height:88dvh;
@@ -290,6 +291,7 @@ Shuffle</button>
 <button class="btn nav" id="prev" type="button" aria-label="Previous card"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
 <div class="mid">
 <button class="btn primary" id="flip" type="button">Show answer <kbd>Space</kbd></button>
+<button class="btn primary" id="cont" type="button" hidden>Continue <kbd>Space</kbd></button>
 <div id="markrow" hidden>
 <button class="btn miss" id="mmiss" type="button" aria-pressed="false">✗ Missed it <kbd>1</kbd></button>
 <button class="btn got" id="mgot" type="button" aria-pressed="false">✓ <span id="mgot-t">Got it</span> <kbd>2</kbd></button>
@@ -499,7 +501,8 @@ x.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;e.preven
    c = multiple choice (the card has "wrong" options, or it's a true/false question). */
 const TYPES={f:"Flashcards",b:"Fill in the blank",c:"Multiple choice"},TKEY="fc_types";
 const isTF=d=>/true or false/i.test(d.q)&&/^(True|False)\b/.test(d.a);
-const has=(d,t)=>t==="f"||(t==="b"?/\\blank\b/.test(d.a)||cut(d.a).parts.length>0:!!(d.wrong&&d.wrong.length)||isTF(d));
+/* True/false cards are never fill in the blank: the answer starts with the verdict, so the blank sentence would give it away. */
+const has=(d,t)=>t==="f"||(t==="b"?!isTF(d)&&(/\\blank\b/.test(d.a)||cut(d.a).parts.length>0):!!(d.wrong&&d.wrong.length)||isTF(d));
 /* The right option is the blanked words (joined with commas if there are several), or the whole answer if there are none. */
 function optionsOf(d){
 if(!d.wrong&&isTF(d))return ["True","False"].map(t=>({t,ok:d.a.startsWith(t)}));
@@ -754,7 +757,7 @@ c.append(rich("q rich",d.q));
 if(kd.t==="b")c.append(el("p","lbl ask","Fill in the blank"+(cut(d.a).parts.length+(d.a.match(/\\blank\b/g)||[]).length>1?"s":"")),el("p","gap-tip","Click a blank to show it, click again to hide it"),rich("cloze rich",d.a,"gap"));
 if(kd.t==="c"){
 c.append(el("p","lbl ask","Choose one"));
-if(cloze)c.append(rich("cloze rich",d.a,"still"));
+if(cloze)c.append(rich("cloze rich",d.a,"still")); /* the answer sentence gives the options their context, so it must never give the answer away */
 const box=el("div","opts"+(picked!=null?" done":""));
 kd.opts.forEach((o,k)=>{const b=btn("","opt"+(picked==null?"":o.ok?" ok":k===picked?" no":""),()=>pick(k));
 if(picked!=null)b.setAttribute("aria-disabled","true");if(k===picked)b.setAttribute("aria-pressed","true");
@@ -776,21 +779,26 @@ explain(c,d);
 }
 bar();
 /* If the focused control was just hidden (Show answer ↔ mark buttons), move focus to its replacement. */
-if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(answered()?$("mmiss"):$("flip")).focus({preventScroll:true});
+if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(mcDone()?$("cont"):answered()?$("mmiss"):$("flip")).focus({preventScroll:true});
 }
 function explain(to,d){
 to.append(el("p","lbl","Why"),rich("why rich",d.why));
 if(d.mis)to.append(note("mis","Common mistake",d.mis));
 if(d.chk)to.append(note("chk","Check your slides",d.chk));
-to.append(el("p","swipe-tip","Swipe right if you got it · left if you missed it"))}
+to.append(el("p","swipe-tip",mcDone()?"Swipe or press Continue for the next card":"Swipe right if you got it · left if you missed it"))}
 /* The answer is showing: the card is flipped, or its blanks are all open, or an option is picked. Then it can be marked. */
 const answered=()=>ord.length>0&&!finished&&(f||solved);
+/* Multiple choice with an option picked: the pick decides the mark (right = Got it, which saves "With help";
+   wrong = Missed), so the bar shows only Continue. */
+const mcDone=()=>answered()&&picked!=null&&kindNow().t==="c";
+const mcMark=()=>kindNow().opts[picked].ok?"g":"m";
 /* Action bar (Show answer, or the mark buttons) and the explanation under the question. */
 function bar(){
 const has=ord.length>0&&!finished,ans=answered();
 $("kopt").hidden=!has||ans||kindNow().t!=="c";
-$("flip").hidden=ans;$("markrow").hidden=!ans;
-const sug=ans&&picked!=null?(kindNow().opts[picked].ok?"g":"m"):"";
+const mc=mcDone();
+$("flip").hidden=ans;$("markrow").hidden=!ans||mc;$("cont").hidden=!mc;
+const sug="";
 $("mmiss").classList.toggle("sug",sug==="m");$("mgot").classList.toggle("sug",sug==="g");
 /* On a guided card, Got it saves "With help" (see mark), so the button says so, in the With help green. */
 const help=has&&kindNow().t!=="f"&&mk[cid(D[ord[i]])]!=="g";
@@ -803,10 +811,12 @@ if(ae&&ae.closest&&ae.closest(".actions")&&ae.closest("[hidden]"))(solved?$("mmi
 
 function flip(){if(!cur||!ord.length||finished)return;f=!f;render()}
 /* Multiple choice: picking an option marks it right or wrong in place (the card doesn't flip), once per card,
-   shows the answer and explanation under the options, and suggests a mark. You still choose the mark yourself. */
+   and shows the answer and explanation under the options. The pick decides the mark: a right pick bursts
+   confetti from the option right away, a wrong one is Missed. Continue (or a swipe) saves it and moves on. */
 function pick(k){const kd=kindNow();if(f||finished||kd.t!=="c"||!kd.opts[k]||picked!=null)return;
 const focused=c.contains(document.activeElement);picked=k;enter="none";render(); /* "none": no flip animation */
-if(focused)$(kd.opts[k].ok?"mgot":"mmiss").focus({preventScroll:true})}
+if(kd.opts[k].ok&&showConf)confetti(mk[cid(D[ord[i]])]==="g"?"g":"h",c.querySelectorAll(".opt")[k]);
+if(focused)$("cont").focus({preventScroll:true})}
 /* anim: how the new card enters (defaults: next slides in from the right, previous from the left). */
 function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)finished=false;else i=(i+k+ord.length)%ord.length;f=false;picked=null;enter=anim||(k>0?"r":"l");render();window.scrollTo({top:0})}
 /* Marking saves and moves on. Missed cards come back a few cards later, until they're marked "Got it".
@@ -817,11 +827,11 @@ function go(k,anim){if(!cur||!ord.length||(finished&&k>0))return;if(finished)fin
 /* A short confetti burst from the Got it button: a few light green bits for "With help", more and brighter for
    "Got it". It's drawn on a canvas that ignores clicks, so the next card is never blocked. Off with reduced motion. */
 let fx=null;
-function confetti(v){
+function confetti(v,from){
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
 const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
 const colors=v==="g"?[col("--good"),col("--ac"),col("--badfill"),col("--helpfill")]:[col("--helpfill"),col("--help")];
-const b=$("mgot"),r=(b.offsetParent?b:c).getBoundingClientRect(),x0=r.left+r.width/2,y0=r.top+r.height/3;
+const b=from||$("mgot"),r=(b.offsetParent?b:c).getBoundingClientRect(),x0=r.left+r.width/2,y0=r.top+r.height/3;
 if(!fx){const cv=el("canvas","fx");cv.setAttribute("aria-hidden","true");document.body.append(cv);fx={cv,ctx:cv.getContext("2d"),ps:[],run:false}}
 const dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight;
 if(fx.cv.width!==W*dpr||fx.cv.height!==H*dpr){fx.cv.width=W*dpr;fx.cv.height=H*dpr}
@@ -836,9 +846,10 @@ if(p.t>p.life){ps.splice(k,1);continue}
 ctx.save();ctx.globalAlpha=Math.min(1,(p.life-p.t)/15);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*1.7)));ctx.restore()}
 if(ps.length)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);fx.run=false}};
 requestAnimationFrame(step)}
-function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]);
+function mark(v,anim){if(!cur||!answered())return;const k=ord[i],id=cid(D[k]),mc=mcDone();
+if(mc)v=mcMark(); /* multiple choice: the pick decides, whatever button, key or swipe */
 if(v==="g"&&kindNow().t!=="f"&&mk[id]!=="g")v="h";
-if((v==="g"||v==="h")&&showConf)confetti(v);
+if((v==="g"||v==="h")&&showConf&&!mc)confetti(v); /* a right pick already had its confetti */
 const was=run;run=v==="m"?0:run+1;streakFx(was);
 mk[id]=v;saveMk();
 const rest=ord.filter((x,j)=>j<=i||x!==k);if(v!=="m"&&rest.length<ord.length&&ord.indexOf(k)===i)again.delete(k);ord=rest;
@@ -896,6 +907,7 @@ $("prev").onclick=()=>go(-1);
 $("next").onclick=()=>go(1);
 $("mmiss").onclick=()=>mark("m");
 $("mgot").onclick=()=>mark("g");
+$("cont").onclick=()=>mark("g"); /* multiple choice: mark() uses the pick */
 $("shuf").onclick=()=>{if(!cur)return;shuffled=!shuffled;store(SHUF,shuffled?"1":"0");$("shuf").setAttribute("aria-pressed",shuffled);build();drawFilters();render()};
 $("fbtn").onclick=openSheet;
 $("opt-streak").checked=showStreak;$("opt-conf").checked=showConf;
@@ -926,7 +938,7 @@ function clearDrag(){c.classList.remove("dragging","fly");c.style.transform="";c
 function moveCard(dx){
 if(!answered()&&dx>0)dx=Math.min(dx*.15,18); /* question side: rubber-band to the right, no action */
 c.style.transform="translateX("+dx+"px) rotate("+(dx/24)+"deg)";
-if(answered()){const p=Math.min(Math.abs(dx)/110,1);c.style.setProperty("--g",dx>0?p:0);c.style.setProperty("--m",dx<0?p:0)}
+if(answered()){const p=Math.min(Math.abs(dx)/110,1),mc=mcDone()?mcMark():"";c.style.setProperty("--g",(mc?mc==="g":dx>0)?p:0);c.style.setProperty("--m",(mc?mc==="m":dx<0)?p:0)}
 }
 function springBack(){
 if(reduceMotion.matches){clearDrag();return}
@@ -984,7 +996,7 @@ else if(e.key==="2")mark("g");
 else if(e.key===" "){
 /* Let Space press other focused buttons and links; in the action bar or elsewhere it flips. */
 if(t.closest&&t.closest("button,a")&&!t.closest(".actions"))return;
-e.preventDefault();flip()}
+e.preventDefault();if(mcDone())mark("g");else flip()}
 });
 
 /* Start: a link to an exam wins; otherwise reopen the last exam, else show home. */
