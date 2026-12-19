@@ -7,7 +7,7 @@ FC.register("fluids2/midterm1",(()=>{
 const r=String.raw;
 const D=[
 // ---------- Incompressibility and the material derivative ----------
-{n:"1",q:"What condition on density shows that a flow is incompressible?",a:r`The density \(\rho\) is [[constant]], so its material derivative is zero:
+{n:"1",q:"What condition on density shows that a flow is incompressible?",a:r`The density \(\rho\) is [[constant]] for each fluid particle:
 [[\[\frac{D\rho}{Dt} = 0\]]]`,why:r`Every time and space derivative of \(\rho\) is zero. 'Constant mass flow rate' is not the test: it is a steady-flow statement and also holds for compressible flow.`},
 {n:"2",q:"What condition on the velocity field shows that a flow is incompressible?",a:r`The velocity field has zero [[divergence]]:
 [[\[\nabla\cdot\mathbf{V} = 0\]]]
@@ -18,8 +18,8 @@ wrong:[r`\[\frac{D(\;)}{Dt} = \frac{\partial(\;)}{\partial t} - \mathbf{V}\cdot\
 {n:"4",q:r`What does the transient term \(\frac{\partial(\;)}{\partial t}\) represent?`,a:"The change with [[time]] at a [[fixed point]].",
 wrong:["position, fixed time","time, moving particle","position, moving particle"],why:"It is zero for steady flow. Picture a fixed thermometer whose reading drifts over time."},
 {n:"5",q:r`What does the convective term \(\mathbf{V}\cdot\nabla(\;)\) represent?`,a:"The change because [[the particle moves]] to where [[the field differs]].",why:r`It needs both \(\mathbf{V} \ne 0\) and \(\nabla(\;) \ne 0\). For velocity, \(\mathbf{V}\cdot\nabla\mathbf{V}\) is the convective acceleration.`},
-{n:"6",q:"Can a steady flow have nonzero acceleration?",a:r`Yes, through [[convective acceleration]], \(\mathbf{V}\cdot\nabla\mathbf{V}\).`,
-wrong:["transient acceleration","gravitational acceleration","Coriolis acceleration"],why:r`Steady means \(\frac{\partial\mathbf{V}}{\partial t} = 0\), but particles still speed up through a converging nozzle.`},
+{n:"6",q:"Can a steady flow have nonzero acceleration?",a:r`Yes, through [[convective acceleration]].`,
+wrong:["transient acceleration","gravitational acceleration","Coriolis acceleration"],why:r`Convective acceleration is \(\mathbf{V}\cdot\nabla\mathbf{V}\). Steady means \(\frac{\partial\mathbf{V}}{\partial t} = 0\), but particles still speed up through a converging nozzle.`},
 // ---------- Scalars, vectors, tensors and vector operators ----------
 {n:"7",q:"How many components do a scalar, a vector and a second-order tensor have?",a:"A scalar has [[1]], a vector [[3]], and a second-order tensor [[9]].",
 wrong:["1, 2, 3","1, 3, 6","0, 1, 2"],why:r`A scalar is order 0, a vector order 1, and a second-order tensor a \(3 \times 3\) array. All are functions of \(t\) and \(\mathbf{r}\).`},
@@ -83,7 +83,7 @@ wrong:["a nonzero constant","the area inside the loop","the vorticity at the loo
 // ---------- Viscosity and the Navier-Stokes equation ----------
 {n:"28",q:"What is a Newtonian fluid?",a:r`One whose shear stress is [[proportional to the shear rate]]:
 [[\[\tau_{yx} = \mu\frac{du}{dy}\]]]`,why:r`The shear rate \(\frac{du}{dy}\) equals the angular deformation rate \(\frac{d\alpha}{dt}\).`},
-{n:"29",q:"What does Stokes' hypothesis assume?",a:"That the relation between stress and velocity gradient is [[linear]].",
+{n:"29",q:"What does Stokes' hypothesis assume about the relation between stress and velocity gradient?",a:"That it is [[linear]].",
 wrong:["quadratic","constant","exponential"],why:r`\[\sigma_{xx} &= -p + 2\mu\frac{\partial u}{\partial x} \\ \tau_{xy} &= \mu\left(\frac{\partial v}{\partial x} + \frac{\partial u}{\partial y}\right)\]
 Substituted into the momentum equation, it gives the Navier-Stokes equation:
 \[\rho\frac{D\mathbf{V}}{Dt} = \nabla\cdot\boldsymbol{\tau} + \rho\mathbf{f}\]`},
@@ -106,8 +106,8 @@ wrong:[r`\[u = \frac{\partial\psi}{\partial x}, \quad v = \frac{\partial\psi}{\p
 \[V_r = \frac{1}{r}\frac{\partial\psi}{\partial\theta}, \quad V_\theta = -\frac{\partial\psi}{\partial r}\]`},
 {n:"34",q:r`Why does \(\psi\) automatically satisfy continuity?`,a:r`Substituting it into continuity gives zero for any \(\psi\):
 \[\frac{\partial^2\psi}{\partial x\,\partial y} - \frac{\partial^2\psi}{\partial y\,\partial x} \equiv 0\]`,why:r`Mixed partial derivatives commute, so any smooth \(\psi\) gives a divergence-free field.`},
-{n:"35",q:r`What is true of \(\psi\) along a streamline?`,a:r`It is [[constant]], so \(d\psi = 0\).`,
-wrong:["increasing in the flow direction","equal to the local speed","equal to the pressure"],why:r`It follows from the streamline slope:
+{n:"35",q:r`What is true of \(\psi\) along a streamline?`,a:r`It is [[constant]].`,
+wrong:["increasing in the flow direction","equal to the local speed","equal to the pressure"],why:r`So \(d\psi = 0\) along it. This follows from the streamline slope:
 \[\frac{dy}{dx} = \frac{v}{u}\]
 No flow crosses a streamline.`},
 {n:"36",q:r`What is the physical meaning of \(\psi_2 - \psi_1\)?`,a:"It is the [[volumetric flow rate]] per unit depth between the two streamlines.",
@@ -133,12 +133,13 @@ Gravity \(\mathbf{g}\) is also conservative.`},
 {n:"43",q:"How do integral and differential governing equations differ?",a:r`- Integral: a balance over a [[finite control volume]].
 - Differential: an [[exact balance at a point]].`,
 wrong:["exact balance at a point, finite control volume","closed surface, single streamline","single streamline, closed surface"],why:"Both come from conservation of mass, momentum and energy."},
-{n:"44",q:"What is the no-slip boundary condition, and what type is it?",a:r`The fluid velocity equals the [[wall velocity]] (\(u = v = 0\) at a fixed wall). It is a [[Dirichlet]] condition.`,
-wrong:["wall velocity, Neumann","free-stream velocity, Dirichlet","free-stream velocity, Neumann"],why:"A Dirichlet condition specifies the value itself."},
+{n:"44",q:"What is the no-slip boundary condition, and what type is it?",a:r`The fluid velocity equals the [[wall velocity]]. It is a [[Dirichlet]] condition.`,
+wrong:["wall velocity, Neumann","free-stream velocity, Dirichlet","free-stream velocity, Neumann"],why:r`At a fixed wall, \(u = v = 0\). A Dirichlet condition specifies the value itself.`},
 {n:"45",q:"What is the free-surface boundary condition, and what type is it?",a:r`\[\frac{\partial u}{\partial y} = \blank{0}, \quad p = \blank{p_0}\]
 It is a [[Neumann]] condition for velocity.`,
 wrong:["Dirichlet","no-slip","periodic"],why:"A Neumann condition specifies the derivative. It is used in Example 8."},
-{n:"46",q:"When does the thermal energy equation reduce to heat conduction?",a:r`When there is [[no flow]] (a still fluid or a solid), so [[\(\mathbf{V}\cdot\nabla T = 0\)]].`,why:r`\[\frac{\partial T}{\partial t} = \alpha\nabla^2T + S, \quad \alpha = \frac{k}{\rho C_p}\]
+{n:"46",q:"When does the thermal energy equation reduce to heat conduction?",a:r`When there is [[no flow]], so [[\(\mathbf{V}\cdot\nabla T = 0\)]].`,why:r`This is the case in a still fluid or a solid:
+\[\frac{\partial T}{\partial t} = \alpha\nabla^2T + S, \quad \alpha = \frac{k}{\rho C_p}\]
 If it is steady, it becomes a Poisson equation:
 \[\alpha\nabla^2T + S = 0\]`}
 ];

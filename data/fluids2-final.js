@@ -57,7 +57,7 @@ why:r`Picture a small square of fluid:
 - Angular deformation: the angles between its sides change, so the square skews.
 - Linear deformation: it stretches or contracts.
 Ref: Ch 2 p. 9`},
-{n:"6",q:"What is the difference between a Poiseuille flow and a Couette flow?",
+{n:"6",q:"What drives a Poiseuille flow, and what drives a Couette flow?",
 a:r`The difference is what drives the flow:
 - Poiseuille: a constant [[pressure gradient]] in a closed channel.
 - Couette: viscous shear from a [[moving plate]].`,
@@ -86,7 +86,7 @@ why:r`They differ in how many numbers you need at each point:
 - Second-order tensor: 9 (a \(3 \times 3\) table)
 All of them can vary with time \(t\) and position \(\mathbf{r}\).
 Ref: Ch 1 §2`,mis:"Leaving out tensors. Ch 1 lists all three types."},
-{n:"9",q:"What is the Reynolds number?",
+{n:"9",q:"The Reynolds number is the ratio of which forces to which?",
 a:r`The ratio of [[inertial]] forces to [[viscous]] forces in a flow.
 \[Re = \frac{\rho UL}{\mu} = \frac{UL}{\nu}\]`,
 wrong:["viscous, inertial","inertial, gravitational","pressure, viscous"],
@@ -145,7 +145,7 @@ why:r`How it is used:
 3. The result is the RANS equations, which describe the mean flow.
 Products of fluctuations don't average to zero. They remain as extra terms called Reynolds (turbulent) stresses, such as \(-\rho\overline{u'v'}\).
 Ref: Ch 3 pp. 37–39`},
-{n:"15",q:"What is eddy viscosity?",
+{n:"15",q:r`Eddy viscosity \(\mu_t\) links which stress to which velocity gradients?`,
 a:r`Eddy viscosity \(\mu_t\) is the coefficient that links [[turbulent (Reynolds) stress]] to the [[mean velocity gradients]]. This is Boussinesq's assumption:
 \[-\rho\overline{u'v'} = \mu_t\left(\frac{\partial\bar{v}}{\partial x} + \frac{\partial\bar{u}}{\partial y}\right)\]`,
 wrong:["viscous stress, mean velocity gradients","turbulent (Reynolds) stress, pressure gradient","wall pressure, velocity fluctuations"],
@@ -155,7 +155,7 @@ why:r`It does for turbulent stress what \(\mu\) does for viscous stress. The dif
 Prandtl's mixing-length model is one way to find it:
 \[\mu_t = \rho l^2\left|\frac{d\bar{u}}{dy}\right|, \quad l = \kappa y\]
 Ref: Ch 3 pp. 41–42, 60–61`,mis:r`Calling it a fluid property. \(\mu\) belongs to the fluid; \(\mu_t\) depends on the flow.`},
-{n:"16",q:"What are Prandtl's boundary-layer (BL) assumptions?",
+{n:"16",q:"What are Prandtl's boundary-layer (BL) assumptions, starting with the flow inside and outside the BL?",
 a:r`1. The flow is [[viscous]] inside the BL and [[inviscid]] outside it.
 2. Inside the BL, flow along the wall dominates, and changes across the BL dominate changes along it:
 \[u &\gg v \\ \frac{\partial u}{\partial y} &\gg \frac{\partial u}{\partial x} \\ \frac{\partial v}{\partial y} &\gg \frac{\partial v}{\partial x}\]`,
@@ -268,7 +268,7 @@ a:r`A net force with two components:
 why:r`In a viscous flow, drag is often a mix of friction drag and pressure drag:
 \[F_D = F_{D,vis} + F_{D,pres}\]
 Ref: Ch 4 p. 82`},
-{n:"28",q:"What is the difference between a drag force and a lift force? Give their equations.",
+{n:"28",q:"Which way do drag and lift act relative to the flow? Give their equations.",
 a:r`Drag acts [[parallel]] to the flow:
 \[F_D = C_D\cdot\frac{1}{2}\rho U^2A\]
 Lift acts [[perpendicular]] to the flow:
