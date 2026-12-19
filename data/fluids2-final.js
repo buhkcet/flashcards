@@ -83,7 +83,7 @@ a:r`- [[Scalar]]: pressure \(p\), temperature \(T\)
 why:r`They differ in how many numbers you need at each point:
 - Scalar: 1
 - Vector: 3
-- Second-order tensor: 9 (a 3 × 3 table)
+- Second-order tensor: 9 (a \(3 \times 3\) table)
 All of them can vary with time \(t\) and position \(\mathbf{r}\).
 Ref: Ch 1 §2`,mis:"Leaving out tensors. Ch 1 lists all three types."},
 {n:"9",q:"What is the Reynolds number?",
